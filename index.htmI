@@ -1,0 +1,3039 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="description" content="多語言無障礙萬年曆、地區公眾假期、世界時鐘、QR分享與跨平台工具應用" />
+  <title>萬年曆・世界時鐘・無障礙多用途工具</title>
+
+  <!-- 載入 Google Fonts (Inter 與思源黑體系列，確保跨作業系統清晰易讀) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+HK:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <!-- 載入輕量級前端 QR Code 產生器 (支援離線錯誤容錯與 Canvas 圖卡匯出) -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+
+  <!-- 載入 Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // 配置 Tailwind 主題與字型家族
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '"Noto Sans HK"', '"Noto Sans SC"', '"Noto Sans JP"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+
+<body id="app-body" class="min-h-screen pb-24 md:pb-0 bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 selection:bg-blue-600 selection:text-white">
+  <!-- 無障礙跳轉至主要內容連結 (僅鍵盤聚焦時顯示) -->
+  <a href="#main-content" id="skip-link" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-3 focus:bg-blue-700 focus:text-white focus:rounded-xl focus:font-bold focus:shadow-lg focus:outline-none focus:ring-4 focus:ring-amber-400">
+    跳至主要內容
+  </a>
+
+  <!-- 螢幕閱讀器動態通知區域 (ARIA Live Region) -->
+  <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- 通知條 (Toast 訊息框，取代原生 alert；手機版自動避開底部拇指導覽列) -->
+  <div id="toast-container" class="fixed bottom-24 md:bottom-4 right-4 left-4 sm:left-auto sm:max-w-md z-50 pointer-events-none flex flex-col gap-2" aria-live="assertive"></div>
+
+  <!-- 頂部導覽與無障礙控制列 -->
+  <header id="app-header" class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3">
+      <!-- 第一列：標題、語言與地區選擇、手機版輔助列展開鈕 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+        <div class="flex items-center gap-2.5 sm:gap-3">
+          <div id="brand-icon" class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-md shrink-0" aria-hidden="true">
+            <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="3" y="4" width="18" height="18" rx="3" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+              <circle cx="12" cy="15.5" r="2.2" />
+            </svg>
+          </div>
+          <div>
+            <h1 id="ui-app-title" class="text-base sm:text-xl font-extrabold tracking-tight leading-tight">萬年曆與世界時鐘</h1>
+            <p id="ui-app-subtitle" class="hidden sm:block text-xs sm:text-sm text-slate-500 dark:text-slate-400">多語言・地區假期・無障礙跨平台應用</p>
+          </div>
+        </div>
+
+        <!-- 語言、地區與手機版無障礙收合按鈕群組 -->
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <!-- 語言切換 -->
+          <label for="lang-select" class="sr-only">選擇介面語言</label>
+          <select id="lang-select" aria-label="選擇介面語言" class="min-h-[42px] sm:min-h-[44px] px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-4 focus:ring-blue-500 cursor-pointer">
+            <option value="zh-Hant">繁體中文</option>
+            <option value="zh-Hans">简体中文</option>
+            <option value="en">English</option>
+            <option value="ja">日本語</option>
+          </select>
+
+          <!-- 所在地區假期切換 -->
+          <label for="region-select" class="sr-only">選擇假期地區</label>
+          <select id="region-select" aria-label="選擇假期地區" class="min-h-[42px] sm:min-h-[44px] px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-4 focus:ring-blue-500 cursor-pointer">
+            <option value="HK">🇭🇰 香港 (HK)</option>
+            <option value="TW">🇹🇼 台灣 (TW)</option>
+            <option value="CN">🇨🇳 中國大陸 (CN)</option>
+            <option value="MO">🇲🇴 澳門 (MO)</option>
+            <option value="JP">🇯🇵 日本 (JP)</option>
+            <option value="SG">🇸🇬 新加坡 (SG)</option>
+            <option value="UK">🇬🇧 英國 (UK)</option>
+            <option value="US">🇺🇸 美國 (US)</option>
+          </select>
+
+          <!-- 手機版精簡頂部：無障礙與分享工具列展開按鈕 -->
+          <button type="button" id="btn-toggle-a11y-bar" aria-expanded="false" aria-controls="a11y-toolbar" class="md:hidden min-h-[42px] px-2.5 py-1.5 rounded-xl border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950/60 text-blue-800 dark:text-blue-200 text-xs font-bold inline-flex items-center gap-1 focus:outline-none focus:ring-4 focus:ring-blue-500">
+            <span aria-hidden="true">♿</span>
+            <span id="ui-btn-a11y-menu">輔助</span>
+            <span id="a11y-chevron" aria-hidden="true" class="text-[10px]">▼</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 第二列：無障礙與快速分享工具列 (手機版預設收合以釋放月曆可視高度，桌面版常駐展開) -->
+      <div id="a11y-toolbar" class="hidden md:flex mt-2.5 pt-2.5 border-t border-slate-200 dark:border-slate-800 flex-wrap items-center justify-between gap-2" role="toolbar" aria-label="無障礙與顯示設定">
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <!-- 字體大小調整 -->
+          <div class="inline-flex items-center rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-0.5" role="group" aria-label="字體大小">
+            <button type="button" id="btn-font-sm" class="min-h-[38px] min-w-[38px] px-2.5 text-xs font-bold rounded-lg hover:bg-white dark:hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500" title="標準字體" aria-label="標準字體">A</button>
+            <button type="button" id="btn-font-md" class="min-h-[38px] min-w-[38px] px-2.5 text-sm font-bold rounded-lg hover:bg-white dark:hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500" title="大字體" aria-label="大字體">A+</button>
+            <button type="button" id="btn-font-lg" class="min-h-[38px] min-w-[38px] px-2.5 text-base font-extrabold rounded-lg hover:bg-white dark:hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500" title="特大字體" aria-label="特大字體">A++</button>
+          </div>
+
+          <!-- 視覺主題切換：淺色 / 深色 / 無障礙高對比 -->
+          <button type="button" id="btn-theme-cycle" class="min-h-[42px] px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-slate-200 dark:hover:bg-slate-700 focus:outline-none focus:ring-4 focus:ring-blue-500">
+            <span id="theme-icon" aria-hidden="true">☀️</span>
+            <span id="theme-label">淺色模式</span>
+          </button>
+
+          <!-- 語音朗讀當前摘要 -->
+          <button type="button" id="btn-speak-summary" class="min-h-[42px] px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 shadow-sm focus:outline-none focus:ring-4 focus:ring-amber-400">
+            <span aria-hidden="true">🔊</span>
+            <span id="ui-btn-speak">語音朗讀</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <!-- QR Code 分享按鈕 -->
+          <button type="button" id="btn-open-qr-top" class="min-h-[42px] px-3 py-1.5 rounded-xl border border-indigo-400 dark:border-indigo-600 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-900 dark:text-indigo-200 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 focus:outline-none focus:ring-4 focus:ring-indigo-400">
+            <span aria-hidden="true">📲</span>
+            <span id="ui-btn-qr-top">QR 分享</span>
+          </button>
+
+          <!-- 免責聲明快速開啟按鈕 -->
+          <button type="button" id="btn-open-disclaimer-top" class="min-h-[42px] px-3 py-1.5 rounded-xl border border-amber-400 dark:border-amber-600 bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-amber-100 dark:hover:bg-amber-900/60 focus:outline-none focus:ring-4 focus:ring-amber-400">
+            <span aria-hidden="true">⚖️</span>
+            <span id="ui-btn-disclaimer-top">免責聲明</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 主功能分頁列 (桌面/平板橫向顯示；手機版移至畫面底部拇指舒適區) -->
+      <nav class="hidden md:flex mt-3 gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="主要功能導覽">
+        <button type="button" role="tab" id="tab-calendar" data-tab="calendar" aria-selected="true" aria-controls="panel-calendar" class="tab-btn flex-1 min-w-[110px] min-h-[44px] px-3 py-2 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition-all focus:outline-none focus:ring-4 focus:ring-blue-500">
+          <span aria-hidden="true">📅</span><span id="ui-tab-calendar">萬年曆</span>
+        </button>
+        <button type="button" role="tab" id="tab-clock" data-tab="clock" aria-selected="false" aria-controls="panel-clock" class="tab-btn flex-1 min-w-[110px] min-h-[44px] px-3 py-2 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition-all focus:outline-none focus:ring-4 focus:ring-blue-500">
+          <span aria-hidden="true">🌍</span><span id="ui-tab-clock">世界時鐘</span>
+        </button>
+        <button type="button" role="tab" id="tab-tools" data-tab="tools" aria-selected="false" aria-controls="panel-tools" class="tab-btn flex-1 min-w-[110px] min-h-[44px] px-3 py-2 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition-all focus:outline-none focus:ring-4 focus:ring-blue-500">
+          <span aria-hidden="true">🧮</span><span id="ui-tab-tools">多用途工具</span>
+        </button>
+        <button type="button" role="tab" id="tab-app" data-tab="app" aria-selected="false" aria-controls="panel-app" class="tab-btn flex-1 min-w-[125px] min-h-[44px] px-3 py-2 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition-all focus:outline-none focus:ring-4 focus:ring-blue-500">
+          <span aria-hidden="true">📱</span><span id="ui-tab-app">App / QR 分享</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- 主要內容區 -->
+  <main id="main-content" class="max-w-7xl mx-auto px-3 sm:px-6 py-5 sm:py-7 space-y-6">
+
+    <!-- ==================== 分頁 1：萬年曆 ==================== -->
+    <section id="panel-calendar" role="tabpanel" aria-labelledby="tab-calendar" class="space-y-6">
+      <!-- 即時本地時間與快捷操作條 -->
+      <div class="card-surface rounded-2xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 text-xl" aria-hidden="true">🕒</span>
+          <div>
+            <div id="live-banner-date" class="text-sm font-semibold text-slate-600 dark:text-slate-300">--</div>
+            <div id="live-banner-time" class="text-xl sm:text-2xl font-extrabold tracking-tight tabular-nums">--:--:--</div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-jump-today" class="min-h-[44px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-sm focus:outline-none focus:ring-4 focus:ring-amber-400">
+            回到今天
+          </button>
+          <button type="button" id="btn-toggle-weekstart" class="min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-xs sm:text-sm font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 focus:outline-none focus:ring-4 focus:ring-blue-500">
+            週日起始
+          </button>
+        </div>
+      </div>
+
+      <!-- 主網格：左側日曆表 + 右側詳情與假期列表 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- 左側：萬年曆月份檢視 (佔 8 欄) -->
+        <div id="calendar-touch-area" class="lg:col-span-8 card-surface rounded-3xl p-4 sm:p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <!-- 年份與月份切換列 -->
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div class="flex items-center gap-1.5 sm:gap-2">
+              <button type="button" id="btn-prev-year" class="min-h-[44px] min-w-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-sm focus:outline-none focus:ring-4 focus:ring-blue-500" aria-label="上一年">«</button>
+              <button type="button" id="btn-prev-month" class="min-h-[44px] min-w-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-base focus:outline-none focus:ring-4 focus:ring-blue-500" aria-label="上一個月">‹</button>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap justify-center">
+              <label for="select-year" class="sr-only">選擇年份</label>
+              <select id="select-year" aria-label="選擇年份" class="min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-extrabold text-base sm:text-lg focus:outline-none focus:ring-4 focus:ring-blue-500 cursor-pointer"></select>
+
+              <label for="select-month" class="sr-only">選擇月份</label>
+              <select id="select-month" aria-label="選擇月份" class="min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-extrabold text-base sm:text-lg focus:outline-none focus:ring-4 focus:ring-blue-500 cursor-pointer"></select>
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-2">
+              <button type="button" id="btn-next-month" class="min-h-[44px] min-w-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-base focus:outline-none focus:ring-4 focus:ring-blue-500" aria-label="下一個月">›</button>
+              <button type="button" id="btn-next-year" class="min-h-[44px] min-w-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-sm focus:outline-none focus:ring-4 focus:ring-blue-500" aria-label="下一年">»</button>
+            </div>
+          </div>
+
+          <!-- 該月干支與生肖副標題 -->
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-xs sm:text-sm font-semibold">
+            <span id="calendar-lunar-banner">--</span>
+            <span id="calendar-swipe-hint" class="text-slate-500 dark:text-slate-400">提示：支援左右滑動或鍵盤方向鍵切換</span>
+          </div>
+
+          <!-- 星期標頭 -->
+          <div id="calendar-weekdays" class="grid grid-cols-7 gap-1 sm:gap-2 mb-2 text-center text-xs sm:text-sm font-bold" role="row"></div>
+
+          <!-- 日期格子 (支援鍵盤方向鍵操作) -->
+          <div id="calendar-grid" class="grid grid-cols-7 gap-1 sm:gap-2" role="grid" aria-label="月曆日期網格"></div>
+
+          <!-- 圖例說明 -->
+          <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-4 text-xs font-medium text-slate-600 dark:text-slate-400">
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span><span id="legend-holiday">公眾假期</span></span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span><span id="legend-solar">二十四節氣</span></span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-blue-600 inline-block"></span><span id="legend-today">今天</span></span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span><span id="legend-memo">有備忘</span></span>
+          </div>
+        </div>
+
+        <!-- 右側：選中日期詳情 + 備忘錄 + 本年地區假期 (佔 4 欄) -->
+        <div class="lg:col-span-4 space-y-5">
+          <!-- 選中日期詳細卡片 -->
+          <div class="card-surface rounded-3xl p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <p id="detail-weekday" class="text-sm font-bold text-blue-600 dark:text-blue-400">--</p>
+                <h2 id="detail-gregorian" class="text-2xl sm:text-3xl font-extrabold tracking-tight mt-0.5">--</h2>
+              </div>
+              <span id="detail-zodiac-badge" class="px-3 py-1.5 rounded-xl bg-amber-100 dark:bg-amber-900/50 text-amber-900 dark:text-amber-200 text-sm font-bold shrink-0">--</span>
+            </div>
+
+            <!-- 農曆與節氣資訊框 -->
+            <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800/80 space-y-1.5">
+              <div class="flex items-center justify-between text-sm">
+                <span id="ui-label-lunar" class="text-slate-500 dark:text-slate-400 font-medium">農曆日期</span>
+                <span id="detail-lunar" class="font-bold">--</span>
+              </div>
+              <div class="flex items-center justify-between text-sm">
+                <span id="ui-label-ganzhi" class="text-slate-500 dark:text-slate-400 font-medium">歲次干支</span>
+                <span id="detail-ganzhi" class="font-bold">--</span>
+              </div>
+              <div id="detail-solar-row" class="hidden flex items-center justify-between text-sm">
+                <span id="ui-label-solar" class="text-slate-500 dark:text-slate-400 font-medium">節氣</span>
+                <span id="detail-solar" class="font-bold text-emerald-700 dark:text-emerald-400">--</span>
+              </div>
+            </div>
+
+            <!-- 地區假期顯示區 -->
+            <div id="detail-holiday-box" class="hidden p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800">
+              <div class="text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-300" id="ui-label-holiday-tag">所在地區假期</div>
+              <div id="detail-holiday-name" class="text-base font-extrabold text-rose-800 dark:text-rose-200 mt-0.5">--</div>
+            </div>
+
+            <!-- 快速操作按鈕：語音朗讀此日、複製日期資訊 -->
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="btn-speak-selected" class="min-h-[44px] px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold inline-flex items-center justify-center gap-1.5 focus:outline-none focus:ring-4 focus:ring-amber-400">
+                <span aria-hidden="true">🔊</span><span id="ui-btn-read-day">朗讀此日</span>
+              </button>
+              <button type="button" id="btn-copy-day" class="min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-bold inline-flex items-center justify-center gap-1.5 focus:outline-none focus:ring-4 focus:ring-blue-500">
+                <span aria-hidden="true">📋</span><span id="ui-btn-copy-day">複製資訊</span>
+              </button>
+            </div>
+
+            <!-- 簡易個人日程備忘錄 (儲存於本機 localStorage) -->
+            <div class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+              <label for="memo-input" id="ui-label-memo" class="block text-sm font-bold">個人日程備忘（本機儲存）</label>
+              <textarea id="memo-input" rows="2" placeholder="輸入當日備忘或提醒事項..." class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-4 focus:ring-blue-500"></textarea>
+              <div class="flex gap-2">
+                <button type="button" id="btn-save-memo" class="flex-1 min-h-[42px] px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold focus:outline-none focus:ring-4 focus:ring-emerald-400">儲存備忘</button>
+                <button type="button" id="btn-delete-memo" class="min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-rose-600 focus:outline-none focus:ring-4 focus:ring-rose-400">清除</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 該年度所在地區公眾假期總覽 -->
+          <div class="card-surface rounded-3xl p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 id="ui-holidays-list-title" class="text-base font-extrabold">本年地區假期</h3>
+              <span id="holidays-region-pill" class="px-2.5 py-1 rounded-lg bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 text-xs font-bold">--</span>
+            </div>
+
+            <!-- 連線同步官方假期控制列（離線優先 + 線上增量覆寫） -->
+            <div class="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-2.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span id="holiday-sync-status" class="text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-slate-400 inline-block"></span>
+                  <span>離線演算法推算</span>
+                </span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" id="btn-sync-holidays" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1 shadow-sm focus:outline-none focus:ring-4 focus:ring-amber-400">
+                    <span id="sync-btn-icon" aria-hidden="true">🔄</span>
+                    <span id="ui-btn-sync-holidays">連線更新</span>
+                  </button>
+                  <button type="button" id="btn-clear-sync-cache" class="hidden min-h-[38px] px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-semibold hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-rose-600 focus:outline-none focus:ring-4 focus:ring-rose-400" title="切回離線演算法" aria-label="切回離線演算法">
+                    ↺
+                  </button>
+                </div>
+              </div>
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none text-xs font-medium text-slate-600 dark:text-slate-300">
+                <input type="checkbox" id="toggle-auto-sync" class="w-4 h-4 rounded text-blue-600 focus:ring-2 focus:ring-blue-500 cursor-pointer" />
+                <span id="ui-label-auto-sync">自動連線更新官方假期（離線時自動保底）</span>
+              </label>
+            </div>
+
+            <div id="year-holidays-list" class="max-h-72 overflow-y-auto space-y-2 pr-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁 2：世界時鐘 ==================== -->
+    <section id="panel-clock" role="tabpanel" aria-labelledby="tab-clock" class="hidden space-y-6">
+      <div class="card-surface rounded-3xl p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 id="ui-clock-title" class="text-xl font-extrabold">世界時鐘</h2>
+          <p id="ui-clock-desc" class="text-sm text-slate-500 dark:text-slate-400">即時同步全球主要城市時間，支援語音報時與 12/24 小時制切換</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-toggle-24h" class="min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-sm font-bold hover:bg-slate-200 dark:hover:bg-slate-700 focus:outline-none focus:ring-4 focus:ring-blue-500">
+            24 小時制
+          </button>
+          <div class="flex items-center gap-1.5">
+            <label for="add-city-select" class="sr-only">新增城市</label>
+            <select id="add-city-select" aria-label="選擇要新增的城市" class="min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold focus:outline-none focus:ring-4 focus:ring-blue-500"></select>
+            <button type="button" id="btn-add-city" class="min-h-[44px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold focus:outline-none focus:ring-4 focus:ring-amber-400">
+              + 新增
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 世界時鐘卡片網格 -->
+      <div id="world-clock-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ==================== 分頁 3：多用途工具 ==================== -->
+    <section id="panel-tools" role="tabpanel" aria-labelledby="tab-tools" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- 工具 1：兩日期間隔天數計算機 -->
+        <div class="card-surface rounded-3xl p-5 sm:p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+          <h2 id="ui-tool-diff-title" class="text-lg font-extrabold flex items-center gap-2">
+            <span aria-hidden="true">📏</span><span>日期天數間隔計算</span>
+          </h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="calc-start-date" id="ui-label-start-date" class="block text-sm font-semibold mb-1">開始日期</label>
+              <input type="date" id="calc-start-date" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold focus:outline-none focus:ring-4 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label for="calc-end-date" id="ui-label-end-date" class="block text-sm font-semibold mb-1">結束日期</label>
+              <input type="date" id="calc-end-date" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold focus:outline-none focus:ring-4 focus:ring-blue-500" />
+            </div>
+          </div>
+          <button type="button" id="btn-calc-diff" class="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm focus:outline-none focus:ring-4 focus:ring-amber-400">
+            計算天數差距
+          </button>
+          <div id="calc-diff-result" class="p-4 rounded-2xl bg-slate-100 dark:bg-slate-800/80 text-sm font-bold text-center">--</div>
+        </div>
+
+        <!-- 工具 2：日期加減天數推算 -->
+        <div class="card-surface rounded-3xl p-5 sm:p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+          <h2 id="ui-tool-offset-title" class="text-lg font-extrabold flex items-center gap-2">
+            <span aria-hidden="true">⏩</span><span>日期推算（加減天數）</span>
+          </h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="calc-base-date" id="ui-label-base-date" class="block text-sm font-semibold mb-1">基準日期</label>
+              <input type="date" id="calc-base-date" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold focus:outline-none focus:ring-4 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label for="calc-offset-days" id="ui-label-offset-days" class="block text-sm font-semibold mb-1">加減天數（負數代表往前）</label>
+              <input type="number" id="calc-offset-days" value="100" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold focus:outline-none focus:ring-4 focus:ring-blue-500" />
+            </div>
+          </div>
+          <button type="button" id="btn-calc-offset" class="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm focus:outline-none focus:ring-4 focus:ring-amber-400">
+            推算目標日期
+          </button>
+          <div id="calc-offset-result" class="p-4 rounded-2xl bg-slate-100 dark:bg-slate-800/80 text-sm font-bold text-center">--</div>
+        </div>
+      </div>
+
+      <!-- 工具 3：年份干支生肖快速查詢 -->
+      <div class="card-surface rounded-3xl p-5 sm:p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <h2 id="ui-tool-zodiac-title" class="text-lg font-extrabold flex items-center gap-2">
+          <span aria-hidden="true">🐉</span><span>年份干支與生肖快速查詢</span>
+        </h2>
+        <div class="flex flex-wrap items-end gap-3">
+          <div class="flex-1 min-w-[180px]">
+            <label for="zodiac-year-input" id="ui-label-zodiac-year" class="block text-sm font-semibold mb-1">輸入公曆年份（1900–2100）</label>
+            <input type="number" id="zodiac-year-input" min="1900" max="2100" value="2026" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold focus:outline-none focus:ring-4 focus:ring-blue-500" />
+          </div>
+          <button type="button" id="btn-lookup-zodiac" class="min-h-[44px] px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm focus:outline-none focus:ring-4 focus:ring-amber-400">
+            查詢生肖
+          </button>
+        </div>
+        <div id="zodiac-lookup-result" class="p-4 rounded-2xl bg-slate-100 dark:bg-slate-800/80 text-sm font-bold">--</div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁 4：App / APK 跨平台兼容、QR 傳播與無障礙指南 ==================== -->
+    <section id="panel-app" role="tabpanel" aria-labelledby="tab-app" class="hidden space-y-6">
+      <!-- 專屬 QR Code 傳播與軟件推廣卡片 -->
+      <div class="card-surface rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-indigo-50 via-white to-blue-50 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/40 border border-indigo-200 dark:border-indigo-800 shadow-sm">
+        <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+          <div class="space-y-3 flex-1">
+            <h2 id="ui-qr-card-title" class="text-xl font-extrabold flex items-center gap-2">
+              <span aria-hidden="true">📲</span><span>QR Code 掃碼分享與軟件傳播方案</span>
+            </h2>
+            <p id="ui-qr-card-desc" class="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              讓親友、長者或團隊一掃即用！支援自動帶入你目前的介面語言與地區假期設定，也可輸入公開網址或 Android APK 下載連結，一鍵匯出附標題的分享海報圖卡（PNG）。
+            </p>
+            <div class="flex flex-wrap gap-2.5 pt-1">
+              <button type="button" id="btn-open-qr-card" class="min-h-[46px] px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm inline-flex items-center gap-2 shadow-sm focus:outline-none focus:ring-4 focus:ring-amber-400">
+                <span aria-hidden="true">🔳</span><span id="ui-btn-open-qr-studio">開啟 QR 分享工具 / 下載圖卡</span>
+              </button>
+              <button type="button" id="btn-quick-native-share" class="min-h-[46px] px-4 py-2.5 rounded-xl border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-800 text-indigo-800 dark:text-indigo-200 font-bold text-sm inline-flex items-center gap-2 hover:bg-indigo-50 dark:hover:bg-slate-700 focus:outline-none focus:ring-4 focus:ring-indigo-400">
+                <span aria-hidden="true">📤</span><span id="ui-btn-quick-share">直接傳送連結</span>
+              </button>
+            </div>
+          </div>
+          <!-- 即時迷你 QR 預覽（強制白底確保深色與高對比模式可正常掃描） -->
+          <div class="shrink-0 flex flex-col items-center gap-2">
+            <button type="button" id="btn-qr-preview-click" class="p-3 rounded-2xl bg-white border-2 border-indigo-200 shadow-md hover:scale-105 transition-transform focus:outline-none focus:ring-4 focus:ring-amber-400" aria-label="放大檢視 QR Code">
+              <canvas id="qr-mini-canvas" width="132" height="132" class="block w-[132px] h-[132px]"></canvas>
+            </button>
+            <span id="ui-qr-mini-caption" class="text-xs font-semibold text-slate-500 dark:text-slate-400">點擊放大或自訂網址</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- 跨作業系統與 App / APK 指南 -->
+        <div class="card-surface rounded-3xl p-5 sm:p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+          <h2 id="ui-app-guide-title" class="text-xl font-extrabold flex items-center gap-2">
+            <span aria-hidden="true">📱</span><span>跨作業系統兼容與 App / APK 安裝指南</span>
+          </h2>
+          <p id="ui-app-guide-intro" class="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+            本應用程式採用標準響應式網頁技術（PWA 就緒），無需安裝繁重軟體即可完美兼容 Android、iOS、iPadOS、Windows、macOS 及 Linux。你亦可將其加入主畫面成為原生體驗 App，或打包成 Android APK 檔案。
+          </p>
+
+          <!-- 裝置偵測狀態 -->
+          <div class="p-3.5 rounded-2xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 text-sm">
+            <span id="ui-detected-os-label" class="font-bold text-blue-800 dark:text-blue-200">目前偵測系統環境：</span>
+            <span id="detected-os-value" class="font-semibold">--</span>
+          </div>
+
+          <div id="app-os-steps" class="space-y-3 text-sm"></div>
+        </div>
+
+        <!-- 無障礙輔助操作完整指南 -->
+        <div class="card-surface rounded-3xl p-5 sm:p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+          <h2 id="ui-a11y-guide-title" class="text-xl font-extrabold flex items-center gap-2">
+            <span aria-hidden="true">♿</span><span>無障礙操作功能說明</span>
+          </h2>
+          <p id="ui-a11y-guide-intro" class="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+            為照顧視障、長者、低視能及鍵盤操作使用者，本介面遵循 WCAG 無障礙設計理念，內建以下輔助工具：
+          </p>
+          <div id="a11y-features-list" class="space-y-3 text-sm"></div>
+
+          <!-- 語音測試按鈕 -->
+          <div class="pt-2">
+            <button type="button" id="btn-test-voice" class="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm inline-flex items-center justify-center gap-2 focus:outline-none focus:ring-4 focus:ring-amber-400">
+              <span aria-hidden="true">🎙️</span><span id="ui-btn-test-voice">測試系統語音朗讀功能</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 內嵌免責聲明區塊 (方便閱讀與截圖保存) -->
+      <div class="card-surface rounded-3xl p-5 sm:p-6 bg-amber-50/70 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 shadow-sm space-y-3">
+        <h2 id="ui-inline-disclaimer-title" class="text-lg font-extrabold text-amber-900 dark:text-amber-200 flex items-center gap-2">
+          <span aria-hidden="true">⚖️</span><span>免責聲明與私隱條款</span>
+        </h2>
+        <div id="inline-disclaimer-body" class="text-sm leading-relaxed space-y-2 text-slate-700 dark:text-slate-300"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 頁尾與免責聲明連結 -->
+  <footer id="app-footer" class="mt-10 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+      <div id="ui-footer-note">本應用所有個人備忘均於本機運算不收集私隱；假期可選擇連線同步公開官方資料，並以當地政府公佈為準。</div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="btn-open-qr-footer" class="min-h-[40px] px-4 py-2 rounded-xl border border-indigo-300 dark:border-indigo-700 font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 focus:outline-none focus:ring-4 focus:ring-indigo-400">
+          QR 分享
+        </button>
+        <button type="button" id="btn-open-disclaimer-footer" class="min-h-[40px] px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 focus:outline-none focus:ring-4 focus:ring-blue-500">
+          檢視完整免責聲明
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 手機版單手拇指底部導覽列 (人體工學 Thumb Zone 設計，僅於小螢幕顯示) -->
+  <nav id="mobile-bottom-nav" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 shadow-[0_-4px_16px_rgba(0,0,0,0.08)] px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]" role="tablist" aria-label="手機底部功能導覽">
+    <div class="grid grid-cols-4 gap-1 max-w-lg mx-auto">
+      <button type="button" role="tab" id="mtab-calendar" data-tab="calendar" aria-selected="true" aria-controls="panel-calendar" class="mobile-tab-btn min-h-[54px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition-all focus:outline-none focus:ring-4 focus:ring-blue-500">
+        <span class="text-lg leading-none" aria-hidden="true">📅</span>
+        <span id="ui-mtab-calendar" class="truncate max-w-full px-1">萬年曆</span>
+      </button>
+      <button type="button" role="tab" id="mtab-clock" data-tab="clock" aria-selected="false" aria-controls="panel-clock" class="mobile-tab-btn min-h-[54px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition-all focus:outline-none focus:ring-4 focus:ring-blue-500">
+        <span class="text-lg leading-none" aria-hidden="true">🌍</span>
+        <span id="ui-mtab-clock" class="truncate max-w-full px-1">世界時鐘</span>
+      </button>
+      <button type="button" role="tab" id="mtab-tools" data-tab="tools" aria-selected="false" aria-controls="panel-tools" class="mobile-tab-btn min-h-[54px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition-all focus:outline-none focus:ring-4 focus:ring-blue-500">
+        <span class="text-lg leading-none" aria-hidden="true">🧮</span>
+        <span id="ui-mtab-tools" class="truncate max-w-full px-1">工具</span>
+      </button>
+      <button type="button" role="tab" id="mtab-app" data-tab="app" aria-selected="false" aria-controls="panel-app" class="mobile-tab-btn min-h-[54px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition-all focus:outline-none focus:ring-4 focus:ring-blue-500">
+        <span class="text-lg leading-none" aria-hidden="true">📱</span>
+        <span id="ui-mtab-app" class="truncate max-w-full px-1">App / QR</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- QR Code 分享與傳播彈出視窗 (Modal) -->
+  <div id="qr-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modal-qr-title">
+    <div id="qr-modal-card" class="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+        <h2 id="modal-qr-title" class="text-xl font-extrabold flex items-center gap-2">
+          <span aria-hidden="true">📲</span><span>QR Code 掃碼分享</span>
+        </h2>
+        <button type="button" id="btn-close-qr-x" class="min-h-[42px] min-w-[42px] rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-lg focus:outline-none focus:ring-4 focus:ring-blue-500" aria-label="關閉視窗">✕</button>
+      </div>
+
+      <!-- 本機預覽環境提示（若目前為 file:// 或 srcdoc 沙盒網址則顯示） -->
+      <div id="qr-local-warning" class="hidden p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
+        偵測到目前為本機檔案或預覽環境。如需讓他人手機掃碼開啟，請將此 HTML 上傳至公開網站（如 GitHub Pages）或填入你的 APK 下載網址。
+      </div>
+
+      <!-- 高對比安全白底 QR 展示區 -->
+      <div class="flex flex-col items-center justify-center gap-3 py-2">
+        <div class="p-4 rounded-3xl bg-white border-2 border-slate-200 shadow-inner">
+          <canvas id="qr-main-canvas" width="220" height="220" class="block w-[220px] h-[220px]"></canvas>
+        </div>
+        <p id="qr-fallback-msg" class="hidden text-xs font-bold text-rose-600 text-center">離線環境暫無法載入 QR 繪圖引擎，請使用下方「複製連結」分享。</p>
+      </div>
+
+      <!-- 分享連結設定 -->
+      <div class="space-y-2.5">
+        <label for="qr-url-input" id="ui-qr-url-label" class="block text-xs font-bold text-slate-600 dark:text-slate-300">分享網址 / APK 下載連結（可自由修改）</label>
+        <input type="url" id="qr-url-input" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm font-mono focus:outline-none focus:ring-4 focus:ring-blue-500" />
+        <label class="inline-flex items-center gap-2 cursor-pointer select-none text-xs font-semibold text-slate-600 dark:text-slate-300">
+          <input type="checkbox" id="qr-include-params" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-2 focus:ring-indigo-500 cursor-pointer" />
+          <span id="ui-qr-include-params">自動附帶目前語言與地區假期設定（掃碼即用）</span>
+        </label>
+      </div>
+
+      <!-- 操作按鈕群組 -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2">
+        <button type="button" id="btn-qr-download" class="min-h-[44px] px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 focus:outline-none focus:ring-4 focus:ring-amber-400">
+          <span aria-hidden="true">💾</span><span id="ui-btn-qr-download">下載圖卡</span>
+        </button>
+        <button type="button" id="btn-qr-copy" class="min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 focus:outline-none focus:ring-4 focus:ring-blue-500">
+          <span aria-hidden="true">📋</span><span id="ui-btn-qr-copy">複製連結</span>
+        </button>
+        <button type="button" id="btn-qr-native-share" class="min-h-[44px] px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 focus:outline-none focus:ring-4 focus:ring-emerald-400">
+          <span aria-hidden="true">📤</span><span id="ui-btn-qr-share">系統分享</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 免責聲明彈出視窗 (Modal) -->
+  <div id="disclaimer-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modal-disclaimer-title">
+    <div id="disclaimer-modal-card" class="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-3xl bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+        <h2 id="modal-disclaimer-title" class="text-xl font-extrabold flex items-center gap-2">
+          <span aria-hidden="true">⚖️</span><span>免責聲明</span>
+        </h2>
+        <button type="button" id="btn-close-disclaimer-x" class="min-h-[42px] min-w-[42px] rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-lg focus:outline-none focus:ring-4 focus:ring-blue-500" aria-label="關閉視窗">✕</button>
+      </div>
+      <div id="modal-disclaimer-content" class="text-sm leading-relaxed space-y-3 text-slate-700 dark:text-slate-300"></div>
+      <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-end">
+        <button type="button" id="btn-accept-disclaimer" class="min-h-[44px] px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm focus:outline-none focus:ring-4 focus:ring-amber-400">
+          我已閱讀並了解
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 核心應用程式邏輯 -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         1. 多國語言詞庫 (繁體中文 / 簡體中文 / English / 日本語)
+         ===================================================================== */
+      const I18N = {
+        'zh-Hant': {
+          appTitle: '萬年曆與世界時鐘',
+          appSubtitle: '多語言・地區假期・無障礙跨平台應用',
+          skipLink: '跳至主要內容',
+          tabCalendar: '萬年曆',
+          tabClock: '世界時鐘',
+          tabTools: '多用途工具',
+          tabApp: 'App / QR 分享',
+          mtabTools: '工具',
+          mtabApp: 'App / QR',
+          btnSpeak: '語音朗讀',
+          btnQrTop: 'QR 分享',
+          btnDisclaimer: '免責聲明',
+          btnA11yMenu: '輔助',
+          btnSyncNow: '連線更新',
+          btnSyncing: '同步中...',
+          labelAutoSync: '自動連線更新官方假期（離線時自動保底）',
+          syncStatusOffline: '離線演算法推算',
+          syncStatusOnline: (src, dateStr) => `官方同步（${src}・${dateStr}）`,
+          toastSyncSuccess: (regionName, year, count) => `已同步 ${regionName} ${year} 年官方假期（共 ${count} 項）`,
+          toastSyncFallback: '暫時無法取得線上官方資料，已自動使用離線演算法保底',
+          toastSyncCleared: '已清除本機同步快取，切回離線演算法',
+          btnToday: '回到今天',
+          weekStartSun: '週日起始',
+          weekStartMon: '週一起始',
+          swipeHint: '提示：支援左右滑動或鍵盤方向鍵切換',
+          legendHoliday: '公眾假期',
+          legendSolar: '二十四節氣',
+          legendToday: '今天',
+          legendMemo: '有備忘',
+          labelLunar: '農曆日期',
+          labelGanzhi: '歲次干支',
+          labelSolar: '節氣',
+          labelHolidayTag: '所在地區假期',
+          btnReadDay: '朗讀此日',
+          btnCopyDay: '複製資訊',
+          labelMemo: '個人日程備忘（本機儲存）',
+          memoPlaceholder: '輸入當日備忘或提醒事項...',
+          btnSaveMemo: '儲存備忘',
+          btnDeleteMemo: '清除',
+          holidaysListTitle: '本年地區假期',
+          noHolidaysYear: '此年份暫無預設假期資料',
+          clockTitle: '世界時鐘',
+          clockDesc: '即時同步全球主要城市時間，支援語音報時與 12/24 小時制切換',
+          format24h: '24 小時制',
+          format12h: '12 小時制',
+          btnAddCity: '+ 新增',
+          btnRemove: '移除',
+          btnSpeakTime: '語音報時',
+          dayToday: '今天',
+          dayTomorrow: '明天',
+          dayYesterday: '昨天',
+          toolDiffTitle: '日期天數間隔計算',
+          labelStartDate: '開始日期',
+          labelEndDate: '結束日期',
+          btnCalcDiff: '計算天數差距',
+          toolOffsetTitle: '日期推算（加減天數）',
+          labelBaseDate: '基準日期',
+          labelOffsetDays: '加減天數（負數代表往前）',
+          btnCalcOffset: '推算目標日期',
+          toolZodiacTitle: '年份干支與生肖快速查詢',
+          labelZodiacYear: '輸入公曆年份（1900–2100）',
+          btnLookupZodiac: '查詢生肖',
+          themeLight: '淺色模式',
+          themeDark: '深色模式',
+          themeContrast: '高對比無障礙',
+          weekdaysSun: ['日', '一', '二', '三', '四', '五', '六'],
+          weekdaysFull: ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'],
+          months: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+          yearSuffix: '年',
+          stems: ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'],
+          branches: ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'],
+          zodiacs: ['鼠', '牛', '虎', '兔', '龍', '蛇', '馬', '羊', '猴', '雞', '狗', '豬'],
+          lunarMonths: ['正月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '冬月', '臘月'],
+          lunarDays: [
+            '初一', '初二', '初三', '初四', '初五', '初六', '初七', '初八', '初九', '初十',
+            '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十',
+            '廿一', '廿二', '廿三', '廿四', '廿五', '廿六', '廿七', '廿八', '廿九', '三十'
+          ],
+          leapPrefix: '閏',
+          solarTerms: [
+            '小寒', '大寒', '立春', '雨水', '驚蟄', '春分', '清明', '穀雨',
+            '立夏', '小滿', '芒種', '夏至', '小暑', '大暑', '立秋', '處暑',
+            '白露', '秋分', '寒露', '霜降', '立冬', '小雪', '大雪', '冬至'
+          ],
+          toastCopied: '已複製至剪貼簿',
+          toastQrDownloaded: '已下載 QR 分享圖卡 (PNG)',
+          toastMemoSaved: '已儲存當日備忘',
+          toastMemoDeleted: '已清除當日備忘',
+          toastCityAdded: '已新增世界時鐘城市',
+          toastCityExists: '此城市已在列表中',
+          toastVoiceUnsupported: '目前瀏覽器不支援語音朗讀功能',
+          toastVoiceSpeaking: '正在進行語音朗讀...',
+          diffResultFmt: (days, weeks, rem) => `相差 ${days} 天（約 ${weeks} 週又 ${rem} 天）`,
+          offsetResultFmt: (dateStr, weekday, lunar) => `結果：${dateStr}（${weekday}）・農曆 ${lunar}`,
+          zodiacResultFmt: (y, gz, z) => `公曆 ${y} 年 對應農曆歲次：${gz}年（生肖屬${z}）`,
+          qrCardTitle: 'QR Code 掃碼分享與軟件傳播方案',
+          qrCardDesc: '讓親友、長者或團隊一掃即用！支援自動帶入你目前的介面語言與地區假期設定，也可輸入公開網址或 Android APK 下載連結，一鍵匯出附標題的分享海報圖卡（PNG）。',
+          btnOpenQrStudio: '開啟 QR 分享工具 / 下載圖卡',
+          btnQuickShare: '直接傳送連結',
+          qrMiniCaption: '點擊放大或自訂網址',
+          qrModalTitle: 'QR Code 掃碼分享',
+          qrLocalWarning: '偵測到目前為本機檔案或預覽環境。如需讓他人手機掃碼開啟，請將此 HTML 上傳至公開網站（如 GitHub Pages）或貼上你的 APK 下載網址。',
+          qrUrlLabel: '分享網址 / APK 下載連結（可自由修改）',
+          qrIncludeParams: '自動附帶目前語言與地區假期設定（掃碼即用）',
+          btnQrDownload: '下載圖卡',
+          btnQrCopy: '複製連結',
+          btnQrShare: '系統分享',
+          qrPosterSub: '掃描二維碼立即開啟・免安裝跨平台使用',
+          appGuideTitle: '跨作業系統兼容與 App / APK 安裝指南',
+          appGuideIntro: '本應用採用標準響應式網頁架構，完美兼容 Android、iOS、iPadOS、Windows、macOS 及 Linux。你可以直接加入手機主畫面當作 App 使用，或封裝為獨立 Android APK。',
+          detectedOsLabel: '目前偵測系統環境：',
+          a11yGuideTitle: '無障礙操作功能說明',
+          a11yGuideIntro: '為照顧視障、長者、低視能及純鍵盤使用者，本介面遵循無障礙設計原則，提供多元輔助功能：',
+          btnTestVoice: '測試系統語音朗讀功能',
+          voiceTestText: '你好！這是多用途無障礙萬年曆的語音測試。目前系統運作正常。',
+          inlineDisclaimerTitle: '免責聲明與私隱條款',
+          footerNote: '本應用個人備忘僅於本機儲存不收集私隱；假期可選擇連線同步公開官方資料，並以當地政府公佈為準。',
+          btnViewDisclaimer: '檢視完整免責聲明',
+          btnAcceptDisclaimer: '我已閱讀並了解',
+          osSteps: [
+            { title: '🤖 Android 手機（安裝為 App 或封裝 APK）', body: '使用 Chrome 開啟本頁，點選右上角「⋮」選單並按「加到主畫面 / 安裝應用程式」即可獲得全螢幕 App 體驗。如需獨立 .apk 安裝檔，開發者可將此單一 HTML 檔案直接匯入 Capacitor、Cordova 或 Android WebView（Trusted Web Activity）一鍵編譯成原生 APK。' },
+            { title: '🍎 iPhone / iPad（iOS / iPadOS）', body: '使用 Safari 開啟本頁，點擊底部「分享」按鈕，選擇「加入主畫面」，即可像一般 App 一樣離線開啟與操作。' },
+            { title: '💻 Windows / macOS / Linux 桌面電腦', body: '使用 Chrome、Edge、Safari 或 Firefox 均可流暢執行；於 Chrome / Edge 網址列右側點選安裝圖示，即可建立獨立桌面視窗應用。' }
+          ],
+          a11yList: [
+            { title: '🔊 即時語音朗讀（支援粵語 / 國語 / 英語 / 日語）', body: '點擊頂部「語音朗讀」、詳情卡片「朗讀此日」或世界時鐘「語音報時」，系統會自動依語言與地區朗讀日期、農曆、假期及時間。' },
+            { title: '🌗 三段式視覺模式（含無障礙高對比）', body: '點擊頂部視覺模式按鈕可切換淺色、深色與「高對比黑底黃字模式」，大幅提升文字邊界辨識度。' },
+            { title: '🔠 三級全介面字體縮放（A / A+ / A++）', body: '所有按鈕與文字採用等比例彈性縮放，並確保觸控目標寬高至少 44px，減少誤觸。' },
+            { title: '⌨️ 完整鍵盤與螢幕閱讀器支援', body: '日曆網格支援方向鍵（↑↓←→）移動日期、Enter 選取、ARIA 即時語音提示，兼容 VoiceOver、TalkBack 與 NVDA。' }
+          ],
+          disclaimerParagraphs: [
+            '1. 資訊僅供參考：本萬年曆所顯示之農曆換算、二十四節氣、干支生肖、世界時區及各地區公眾假期，均依據通用曆法規則與演算法計算，僅供日常查詢與參考之用。',
+            '2. 官方公佈為準：各國家及地區的法定假日、補假安排（例如香港政府憲報公佈之公眾假期、中國大陸調休安排、日本振替休日等）可能因政府臨時修訂或特例而有所變動，請務必以當地政府或主管機關之最新官方公佈為準。',
+            '3. 責任限制：對於因使用本應用程式之日期、假期、時鐘或計算工具所引致的任何直接或間接損失、行程延誤、商業或法律爭議，開發者概不承擔任何法律及賠償責任。',
+            '4. 私隱與本機資料：本應用之個人日程備忘與介面設定完全儲存於使用者瀏覽器本機，不會上傳至任何伺服器。清除瀏覽器快取可能會導致本機備忘資料遺失，請自行妥善備份。',
+            '5. 選擇性連線假期更新：當使用者啟用「自動連線更新」或點擊「連線更新」時，應用僅會向公開的政府開放資料或開源假期 API（如 1823、Nager.Date、開源假期資料庫）單向讀取公開假期清單並快取於本機，過程中不傳送任何個人備忘或身分資訊；若離線或來源暫時無法存取，系統會自動退回內建演算法。',
+            '6. 無障礙與跨平台相容性：語音朗讀功能仰賴各作業系統內建的語音合成引擎（Web Speech API），不同裝置與作業系統所提供之語音聲線（如粵語、普通話、英語、日語）可能略有差異。'
+          ]
+        },
+
+        'zh-Hans': {
+          appTitle: '万年历与世界时钟',
+          appSubtitle: '多语言・地区假期・无障碍跨平台应用',
+          skipLink: '跳至主要内容',
+          tabCalendar: '万年历',
+          tabClock: '世界时钟',
+          tabTools: '多用途工具',
+          tabApp: 'App / QR 分享',
+          mtabTools: '工具',
+          mtabApp: 'App / QR',
+          btnSpeak: '语音朗读',
+          btnQrTop: 'QR 分享',
+          btnDisclaimer: '免责声明',
+          btnA11yMenu: '辅助',
+          btnSyncNow: '联网更新',
+          btnSyncing: '同步中...',
+          labelAutoSync: '自动联网更新官方假期（离线时自动保底）',
+          syncStatusOffline: '离线算法推算',
+          syncStatusOnline: (src, dateStr) => `官方同步（${src}・${dateStr}）`,
+          toastSyncSuccess: (regionName, year, count) => `已同步 ${regionName} ${year} 年官方假期（共 ${count} 项）`,
+          toastSyncFallback: '暂时无法获取线上官方数据，已自动使用离线算法保底',
+          toastSyncCleared: '已清除本地同步缓存，切回离线算法',
+          btnToday: '回到今天',
+          weekStartSun: '周日起始',
+          weekStartMon: '周一起始',
+          swipeHint: '提示：支持左右滑动或键盘方向键切换',
+          legendHoliday: '公众假期',
+          legendSolar: '二十四节气',
+          legendToday: '今天',
+          legendMemo: '有备忘',
+          labelLunar: '农历日期',
+          labelGanzhi: '岁次干支',
+          labelSolar: '节气',
+          labelHolidayTag: '所在地区假期',
+          btnReadDay: '朗读此日',
+          btnCopyDay: '复制信息',
+          labelMemo: '个人日程备忘（本地保存）',
+          memoPlaceholder: '输入当日备忘或提醒事项...',
+          btnSaveMemo: '保存备忘',
+          btnDeleteMemo: '清除',
+          holidaysListTitle: '本年地区假期',
+          noHolidaysYear: '此年份暂无预设假期数据',
+          clockTitle: '世界时钟',
+          clockDesc: '实时同步全球主要城市时间，支持语音报时与 12/24 小时制切换',
+          format24h: '24 小时制',
+          format12h: '12 小时制',
+          btnAddCity: '+ 添加',
+          btnRemove: '移除',
+          btnSpeakTime: '语音报时',
+          dayToday: '今天',
+          dayTomorrow: '明天',
+          dayYesterday: '昨天',
+          toolDiffTitle: '日期天数间隔计算',
+          labelStartDate: '开始日期',
+          labelEndDate: '结束日期',
+          btnCalcDiff: '计算天数差距',
+          toolOffsetTitle: '日期推算（加减天数）',
+          labelBaseDate: '基准日期',
+          labelOffsetDays: '加减天数（负数代表往前）',
+          btnCalcOffset: '推算目标日期',
+          toolZodiacTitle: '年份干支与生肖快速查询',
+          labelZodiacYear: '输入公历年份（1900–2100）',
+          btnLookupZodiac: '查询生肖',
+          themeLight: '浅色模式',
+          themeDark: '深色模式',
+          themeContrast: '高对比无障碍',
+          weekdaysSun: ['日', '一', '二', '三', '四', '五', '六'],
+          weekdaysFull: ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'],
+          months: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+          yearSuffix: '年',
+          stems: ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'],
+          branches: ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'],
+          zodiacs: ['鼠', '牛', '虎', '兔', '龙', '蛇', '马', '羊', '猴', '鸡', '狗', '猪'],
+          lunarMonths: ['正月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '冬月', '腊月'],
+          lunarDays: [
+            '初一', '初二', '初三', '初四', '初五', '初六', '初七', '初八', '初九', '初十',
+            '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十',
+            '廿一', '廿二', '廿三', '廿四', '廿五', '廿六', '廿七', '廿八', '廿九', '三十'
+          ],
+          leapPrefix: '闰',
+          solarTerms: [
+            '小寒', '大寒', '立春', '雨水', '惊蛰', '春分', '清明', '谷雨',
+            '立夏', '小满', '芒种', '夏至', '小暑', '大暑', '立秋', '处暑',
+            '白露', '秋分', '寒露', '霜降', '立冬', '小雪', '大雪', '冬至'
+          ],
+          toastCopied: '已复制至剪贴板',
+          toastQrDownloaded: '已下载 QR 分享图卡 (PNG)',
+          toastMemoSaved: '已保存当日备忘',
+          toastMemoDeleted: '已清除当日备忘',
+          toastCityAdded: '已添加世界时钟城市',
+          toastCityExists: '此城市已在列表中',
+          toastVoiceUnsupported: '当前浏览器不支持语音朗读功能',
+          toastVoiceSpeaking: '正在进行语音朗读...',
+          diffResultFmt: (days, weeks, rem) => `相差 ${days} 天（约 ${weeks} 周又 ${rem} 天）`,
+          offsetResultFmt: (dateStr, weekday, lunar) => `结果：${dateStr}（${weekday}）・农历 ${lunar}`,
+          zodiacResultFmt: (y, gz, z) => `公历 ${y} 年 对应农历岁次：${gz}年（生肖属${z}）`,
+          qrCardTitle: 'QR Code 扫码分享与软件传播方案',
+          qrCardDesc: '让亲友、长者或团队一扫即用！支持自动带入您当前的界面语言与地区假期设置，也可输入公开网址或 Android APK 下载链接，一键导出带标题的分享海报图卡（PNG）。',
+          btnOpenQrStudio: '打开 QR 分享工具 / 下载图卡',
+          btnQuickShare: '直接发送链接',
+          qrMiniCaption: '点击放大或自定义网址',
+          qrModalTitle: 'QR Code 扫码分享',
+          qrLocalWarning: '检测到当前为本地文件或预览环境。如需让他人手机扫码打开，请将此 HTML 上传至公开网站（如 GitHub Pages）或粘贴您的 APK 下载网址。',
+          qrUrlLabel: '分享网址 / APK 下载链接（可自由修改）',
+          qrIncludeParams: '自动附带当前语言与地区假期设置（扫码即用）',
+          btnQrDownload: '下载图卡',
+          btnQrCopy: '复制链接',
+          btnQrShare: '系统分享',
+          qrPosterSub: '扫描二维码立即打开・免安装跨平台使用',
+          appGuideTitle: '跨操作系统兼容与 App / APK 安装指南',
+          appGuideIntro: '本应用采用标准响应式网页架构，完美兼容 Android、iOS、iPadOS、Windows、macOS 及 Linux。可直接添加至主屏幕作为 App 使用，或打包为独立 Android APK。',
+          detectedOsLabel: '当前检测系统环境：',
+          a11yGuideTitle: '无障碍操作功能说明',
+          a11yGuideIntro: '为照顾视障、长者、低视能及纯键盘使用者，本界面遵循无障碍设计原则，提供多元辅助功能：',
+          btnTestVoice: '测试系统语音朗读功能',
+          voiceTestText: '你好！这是多用途无障碍万年历的语音测试。目前系统运行正常。',
+          inlineDisclaimerTitle: '免责声明与隐私条款',
+          footerNote: '本应用个人备忘仅在本地存储不收集隐私；假期可选择联网同步公开官方数据，请以当地政府公布为准。',
+          btnViewDisclaimer: '查看完整免责声明',
+          btnAcceptDisclaimer: '我已阅读并了解',
+          osSteps: [
+            { title: '🤖 Android 手机（安装为 App 或打包 APK）', body: '使用 Chrome 打开本页，点击右上角菜单选择「添加到主屏幕 / 安装应用」即可获得全屏 App 体验。如需独立 .apk 安装包，开发者可将此单文件 HTML 导入 Capacitor、Cordova 或 Android WebView 一键编译生成原生 APK。' },
+            { title: '🍎 iPhone / iPad（iOS / iPadOS）', body: '使用 Safari 打开本页，点击底部「分享」按钮，选择「添加到主屏幕」，即可像普通 App 一样启动。' },
+            { title: '💻 Windows / macOS / Linux 桌面系统', body: '支持 Chrome、Edge、Safari、Firefox 等现代浏览器；点击地址栏安装图标即可作为桌面独立应用运行。' }
+          ],
+          a11yList: [
+            { title: '🔊 实时语音朗读（支持普通话 / 粤语 / 英语 / 日语）', body: '点击顶部「语音朗读」、详情区「朗读此日」或世界时钟「语音报时」，即可听取清晰语音播报。' },
+            { title: '🌗 三段式视觉模式（含高对比度无障碍）', body: '支持浅色、深色及黑底亮黄高对比模式，强化文字与边框辨识度。' },
+            { title: '🔠 三级全局字体缩放（A / A+ / A++）', body: '所有按钮和文字同步放大，触摸目标均不小于 44px，防止误触。' },
+            { title: '⌨️ 完整键盘与读屏软件支持', body: '支持方向键移动日期、ARIA 动态播报，兼容 VoiceOver、TalkBack 及 NVDA。' }
+          ],
+          disclaimerParagraphs: [
+            '1. 信息仅供参考：本万年历显示的农历换算、二十四节气、干支生肖、世界时区及各地区公众假期均基于通用历法算法生成，仅供日常查询参考。',
+            '2. 以官方公布为准：各国及地区法定节假日与调休补假安排可能随时由当地政府调整，请务必以当地政府主管部门最新官方公告为准。',
+            '3. 责任限制：因使用本应用提供的日期、假期、时钟或计算结果所导致的任何直接或间接损失、行程延误或争议，开发者不承担任何法律责任。',
+            '4. 隐私与本地数据：本应用的个人备忘与界面设置完全保存在本地浏览器，不向任何外部服务器上传。清除浏览器缓存可能导致本地备忘丢失，请妥善备份。',
+            '5. 选择性联网假期更新：当用户启用「自动联网更新」或点击「联网更新」时，应用仅单向读取公开政府开放数据或开源假期接口并缓存于本地，不发送任何个人备忘或身份信息；离线时自动回退至内置算法。',
+            '6. 无障碍与兼容性：语音朗读依赖设备系统内置语音引擎（Web Speech API），不同系统音色及语种支持可能有所差异。'
+          ]
+        },
+
+        'en': {
+          appTitle: 'Perpetual Calendar & World Clock',
+          appSubtitle: 'Multilingual • Regional Holidays • Accessible Cross-OS App',
+          skipLink: 'Skip to main content',
+          tabCalendar: 'Calendar',
+          tabClock: 'World Clock',
+          tabTools: 'Utilities',
+          tabApp: 'App & QR Share',
+          mtabTools: 'Tools',
+          mtabApp: 'App / QR',
+          btnSpeak: 'Read Aloud',
+          btnQrTop: 'QR Share',
+          btnDisclaimer: 'Disclaimer',
+          btnA11yMenu: 'A11y',
+          btnSyncNow: 'Sync Online',
+          btnSyncing: 'Syncing...',
+          labelAutoSync: 'Auto-sync official holidays (offline fallback)',
+          syncStatusOffline: 'Offline Algorithm',
+          syncStatusOnline: (src, dateStr) => `Synced (${src} • ${dateStr})`,
+          toastSyncSuccess: (regionName, year, count) => `Synced ${count} official holidays for ${regionName} (${year})`,
+          toastSyncFallback: 'Online source unavailable; using built-in offline algorithm',
+          toastSyncCleared: 'Cleared synced cache; reverted to offline algorithm',
+          btnToday: 'Today',
+          weekStartSun: 'Sun Start',
+          weekStartMon: 'Mon Start',
+          swipeHint: 'Tip: Swipe left/right or use Arrow keys',
+          legendHoliday: 'Public Holiday',
+          legendSolar: 'Solar Term',
+          legendToday: 'Today',
+          legendMemo: 'Has Note',
+          labelLunar: 'Lunar Date',
+          labelGanzhi: 'Sexagenary Year',
+          labelSolar: 'Solar Term',
+          labelHolidayTag: 'Regional Holiday',
+          btnReadDay: 'Speak Day',
+          btnCopyDay: 'Copy Info',
+          labelMemo: 'Personal Note (Saved Locally)',
+          memoPlaceholder: 'Add a note or reminder for this date...',
+          btnSaveMemo: 'Save Note',
+          btnDeleteMemo: 'Clear',
+          holidaysListTitle: 'Regional Holidays',
+          noHolidaysYear: 'No preset holiday data for this year',
+          clockTitle: 'World Clock',
+          clockDesc: 'Live global cities time with 12/24h format and accessible voice readout',
+          format24h: '24-Hour',
+          format12h: '12-Hour',
+          btnAddCity: '+ Add',
+          btnRemove: 'Remove',
+          btnSpeakTime: 'Speak Time',
+          dayToday: 'Today',
+          dayTomorrow: 'Tomorrow',
+          dayYesterday: 'Yesterday',
+          toolDiffTitle: 'Date Difference Calculator',
+          labelStartDate: 'Start Date',
+          labelEndDate: 'End Date',
+          btnCalcDiff: 'Calculate Difference',
+          toolOffsetTitle: 'Date Offset Calculator',
+          labelBaseDate: 'Base Date',
+          labelOffsetDays: 'Days (+/-)',
+          btnCalcOffset: 'Calculate Target Date',
+          toolZodiacTitle: 'Chinese Zodiac & Cycle Lookup',
+          labelZodiacYear: 'Enter Year (1900–2100)',
+          btnLookupZodiac: 'Lookup',
+          themeLight: 'Light Mode',
+          themeDark: 'Dark Mode',
+          themeContrast: 'High Contrast',
+          weekdaysSun: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+          weekdaysFull: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+          months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+          yearSuffix: '',
+          stems: ['Jia', 'Yi', 'Bing', 'Ding', 'Wu', 'Ji', 'Geng', 'Xin', 'Ren', 'Gui'],
+          branches: ['Zi', 'Chou', 'Yin', 'Mao', 'Chen', 'Si', 'Wu', 'Wei', 'Shen', 'You', 'Xu', 'Hai'],
+          zodiacs: ['Rat', 'Ox', 'Tiger', 'Rabbit', 'Dragon', 'Snake', 'Horse', 'Goat', 'Monkey', 'Rooster', 'Dog', 'Pig'],
+          lunarMonths: ['Month 1', 'Month 2', 'Month 3', 'Month 4', 'Month 5', 'Month 6', 'Month 7', 'Month 8', 'Month 9', 'Month 10', 'Month 11', 'Month 12'],
+          lunarDays: Array.from({ length: 30 }, (_, i) => `Day ${i + 1}`),
+          leapPrefix: 'Leap ',
+          solarTerms: [
+            'Minor Cold', 'Major Cold', 'Start of Spring', 'Rain Water', 'Awakening of Insects', 'Spring Equinox',
+            'Qingming', 'Grain Rain', 'Start of Summer', 'Grain Buds', 'Grain in Ear', 'Summer Solstice',
+            'Minor Heat', 'Major Heat', 'Start of Autumn', 'End of Heat', 'White Dew', 'Autumn Equinox',
+            'Cold Dew', 'Frost Descent', 'Start of Winter', 'Minor Snow', 'Major Snow', 'Winter Solstice'
+          ],
+          toastCopied: 'Copied to clipboard',
+          toastQrDownloaded: 'QR Share Card (PNG) downloaded',
+          toastMemoSaved: 'Note saved locally',
+          toastMemoDeleted: 'Note cleared',
+          toastCityAdded: 'City added to World Clock',
+          toastCityExists: 'City is already listed',
+          toastVoiceUnsupported: 'Speech synthesis is not supported in this browser',
+          toastVoiceSpeaking: 'Reading aloud...',
+          diffResultFmt: (days, weeks, rem) => `${days} days apart (${weeks} weeks, ${rem} days)`,
+          offsetResultFmt: (dateStr, weekday, lunar) => `Result: ${dateStr} (${weekday}) • Lunar ${lunar}`,
+          zodiacResultFmt: (y, gz, z) => `Year ${y}: ${gz} Year (Zodiac: ${z})`,
+          qrCardTitle: 'QR Code Distribution & Instant Sharing',
+          qrCardDesc: 'Share with family, seniors, or teams via a single scan! Automatically embeds your current language & holiday region, or paste a public URL / Android APK download link to export a printable PNG poster card.',
+          btnOpenQrStudio: 'Open QR Studio / Download Card',
+          btnQuickShare: 'Share Link',
+          qrMiniCaption: 'Tap to enlarge or customize URL',
+          qrModalTitle: 'QR Code Sharing',
+          qrLocalWarning: 'Running in a local file or preview environment. To let others scan and open it, host this HTML online (e.g., GitHub Pages) or paste your APK download URL below.',
+          qrUrlLabel: 'Shareable Web URL or APK Download Link (editable)',
+          qrIncludeParams: 'Include current language & holiday region in URL',
+          btnQrDownload: 'Download PNG',
+          btnQrCopy: 'Copy Link',
+          btnQrShare: 'Share',
+          qrPosterSub: 'Scan QR Code to launch • Cross-OS Web App',
+          appGuideTitle: 'Cross-OS Compatibility & App / APK Guide',
+          appGuideIntro: 'Built with modern responsive web standards (PWA-ready), this app runs smoothly across Android, iOS, iPadOS, Windows, macOS, and Linux. You can install it to your home screen or wrap it as an Android APK.',
+          detectedOsLabel: 'Detected System: ',
+          a11yGuideTitle: 'Accessibility Features',
+          a11yGuideIntro: 'Designed with WCAG accessibility principles for low-vision, senior, screen-reader, and keyboard users:',
+          btnTestVoice: 'Test Voice Readout',
+          voiceTestText: 'Hello! Voice readout for the Perpetual Calendar and World Clock is working properly.',
+          inlineDisclaimerTitle: 'Disclaimer & Privacy Notice',
+          footerNote: 'Personal notes stay 100% local with zero tracking. Optional online sync fetches public holiday feeds only.',
+          btnViewDisclaimer: 'Full Disclaimer',
+          btnAcceptDisclaimer: 'I Understand',
+          osSteps: [
+            { title: '🤖 Android (Web App / APK Packaging)', body: 'Open in Chrome, tap the menu (⋮) and choose "Add to Home Screen / Install App". To build a standalone .apk file, wrap this single HTML file using Capacitor, Cordova, or Android Trusted Web Activity (TWA).' },
+            { title: '🍎 iPhone / iPad (iOS / iPadOS)', body: 'Open in Safari, tap the Share button, then select "Add to Home Screen" for a full-screen app experience.' },
+            { title: '💻 Windows / macOS / Linux Desktop', body: 'Works seamlessly in Chrome, Edge, Safari, and Firefox. Use the browser address bar install icon to launch as a standalone desktop window.' }
+          ],
+          a11yList: [
+            { title: '🔊 Instant Voice Readout', body: 'Uses your OS Web Speech API to read out selected dates, lunar information, holidays, and world clock times.' },
+            { title: '🌗 High Contrast & Dark Mode', body: 'Cycle between Light, Dark, and High-Contrast Black/Yellow themes for maximum legibility.' },
+            { title: '🔠 3-Level Global Font Scaling', body: 'Scale the entire interface cleanly with A / A+ / A++ while maintaining 44px+ touch targets.' },
+            { title: '⌨️ Keyboard & Screen Reader Ready', body: 'Navigate calendar days with Arrow keys, semantic ARIA grid roles, and polite live announcements.' }
+          ],
+          disclaimerParagraphs: [
+            '1. Reference Only: All Gregorian-to-Lunar conversions, 24 Solar Terms, world time zones, and regional public holidays are algorithmically generated for general reference only.',
+            '2. Official Sources Prevail: Statutory holidays, substitute days off, and daylight saving rules may change by government decree. Always verify with official local government gazettes.',
+            '3. Limitation of Liability: The developer assumes no liability for any direct or indirect losses, missed appointments, or scheduling disputes arising from the use of this tool.',
+            '4. Privacy & Local Storage: Personal notes and preferences are stored 100% locally in your browser and never transmitted to external servers. Clearing browser storage will remove saved notes.',
+            '5. Optional Online Holiday Sync: When auto-sync is enabled or triggered manually, the app performs read-only fetches to public government/open holiday feeds and caches results locally without sending any personal data. Offline algorithmic fallback activates automatically if unreachable.',
+            '6. Accessibility Compatibility: Voice readout relies on your operating system\'s built-in speech engine (Web Speech API), and available voices vary across devices.'
+          ]
+        },
+
+        'ja': {
+          appTitle: '万年暦・世界時計',
+          appSubtitle: '多言語・地域祝日・アクセシビリティ対応アプリ',
+          skipLink: 'メインコンテンツへスキップ',
+          tabCalendar: '万年暦',
+          tabClock: '世界時計',
+          tabTools: '便利ツール',
+          tabApp: 'アプリ / QR共有',
+          mtabTools: 'ツール',
+          mtabApp: 'アプリ/QR',
+          btnSpeak: '音声読み上げ',
+          btnQrTop: 'QR共有',
+          btnDisclaimer: '免責事項',
+          btnA11yMenu: '支援',
+          btnSyncNow: '最新に更新',
+          btnSyncing: '同期中...',
+          labelAutoSync: '公式祝日を自動同期（オフライン時は自動計算）',
+          syncStatusOffline: 'オフライン計算',
+          syncStatusOnline: (src, dateStr) => `同期済（${src}・${dateStr}）`,
+          toastSyncSuccess: (regionName, year, count) => `${regionName}（${year}年）の公式祝日 ${count} 件を同期しました`,
+          toastSyncFallback: 'オンライン取得に失敗したためオフライン計算を使用します',
+          toastSyncCleared: '同期キャッシュを削除しオフライン計算に戻しました',
+          btnToday: '今日へ戻る',
+          weekStartSun: '日曜始まり',
+          weekStartMon: '月曜始まり',
+          swipeHint: 'ヒント：左右スワイプまたは矢印キーで移動',
+          legendHoliday: '祝日',
+          legendSolar: '二十四節気',
+          legendToday: '今日',
+          legendMemo: 'メモあり',
+          labelLunar: '旧暦',
+          labelGanzhi: '干支',
+          labelSolar: '節気',
+          labelHolidayTag: '地域の祝日',
+          btnReadDay: 'この日を読み上げ',
+          btnCopyDay: '情報をコピー',
+          labelMemo: '個人メモ（端末内に保存）',
+          memoPlaceholder: 'この日の予定やメモを入力...',
+          btnSaveMemo: '保存',
+          btnDeleteMemo: '削除',
+          holidaysListTitle: '年間の地域祝日',
+          noHolidaysYear: 'この年の祝日データはありません',
+          clockTitle: '世界時計',
+          clockDesc: '世界の主要都市の現在時刻をリアルタイム表示・音声読み上げ対応',
+          format24h: '24時間表示',
+          format12h: '12時間表示',
+          btnAddCity: '+ 追加',
+          btnRemove: '削除',
+          btnSpeakTime: '時刻を読み上げ',
+          dayToday: '今日',
+          dayTomorrow: '明日',
+          dayYesterday: '昨日',
+          toolDiffTitle: '日数計算ツール',
+          labelStartDate: '開始日',
+          labelEndDate: '終了日',
+          btnCalcDiff: '日数を計算',
+          toolOffsetTitle: '日付の加算・減算',
+          labelBaseDate: '基準日',
+          labelOffsetDays: '日数（マイナスで過去）',
+          btnCalcOffset: '日付を計算',
+          toolZodiacTitle: '西暦から干支を検索',
+          labelZodiacYear: '西暦を入力（1900–2100）',
+          btnLookupZodiac: '検索',
+          themeLight: 'ライト',
+          themeDark: 'ダーク',
+          themeContrast: 'ハイコントラスト',
+          weekdaysSun: ['日', '月', '火', '水', '木', '金', '土'],
+          weekdaysFull: ['日曜日', '月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日'],
+          months: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+          yearSuffix: '年',
+          stems: ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'],
+          branches: ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'],
+          zodiacs: ['ねずみ', 'うし', 'とら', 'うさぎ', 'たつ', 'へび', 'うま', 'ひつじ', 'さる', 'とり', 'いぬ', 'いのしし'],
+          lunarMonths: ['正月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'],
+          lunarDays: Array.from({ length: 30 }, (_, i) => `${i + 1}日`),
+          leapPrefix: '閏',
+          solarTerms: [
+            '小寒', '大寒', '立春', '雨水', '啓蟄', '春分', '清明', '穀雨',
+            '立夏', '小満', '芒種', '夏至', '小暑', '大暑', '立秋', '処暑',
+            '白露', '秋分', '寒露', '霜降', '立冬', '小雪', '大雪', '冬至'
+          ],
+          toastCopied: 'クリップボードにコピーしました',
+          toastQrDownloaded: 'QR共有カード (PNG) をダウンロードしました',
+          toastMemoSaved: 'メモを保存しました',
+          toastMemoDeleted: 'メモを削除しました',
+          toastCityAdded: '都市を追加しました',
+          toastCityExists: 'この都市は既に追加されています',
+          toastVoiceUnsupported: 'このブラウザは音声読み上げに対応していません',
+          toastVoiceSpeaking: '音声を読み上げています...',
+          diffResultFmt: (days, weeks, rem) => `差：${days} 日間（${weeks} 週間と ${rem} 日）`,
+          offsetResultFmt: (dateStr, weekday, lunar) => `結果：${dateStr}（${weekday}）・旧暦 ${lunar}`,
+          zodiacResultFmt: (y, gz, z) => `西暦 ${y} 年：${gz}年（干支：${z}）`,
+          qrCardTitle: 'QRコード共有・アプリ配布ソリューション',
+          qrCardDesc: '家族やチームへワンタップで共有！現在の言語・地域設定をURLに自動付与でき、公開URLやAPKダウンロードURLを入力してPNG共有カードとして保存できます。',
+          btnOpenQrStudio: 'QR共有ツールを開く / カード保存',
+          btnQuickShare: 'リンクを共有',
+          qrMiniCaption: 'タップで拡大・URL編集',
+          qrModalTitle: 'QRコード共有',
+          qrLocalWarning: 'ローカルファイルまたはプレビュー環境で実行中です。他の端末からスキャンするには、公開URL（GitHub Pagesなど）やAPKリンクを入力してください。',
+          qrUrlLabel: '共有URL / APKダウンロードリンク（編集可能）',
+          qrIncludeParams: '現在の言語と地域設定をURLに含める',
+          btnQrDownload: 'PNG保存',
+          btnQrCopy: 'リンクをコピー',
+          btnQrShare: 'システム共有',
+          qrPosterSub: 'QRコードをスキャンしてすぐに開く・マルチOS対応',
+          appGuideTitle: 'マルチOS対応・App / APK 導入ガイド',
+          appGuideIntro: '標準ウェブ技術により Android、iOS、Windows、macOS、Linux で動作します。ホーム画面への追加や Android APK 化にも対応可能です。',
+          detectedOsLabel: '検出されたOS環境：',
+          a11yGuideTitle: 'アクセシビリティ機能',
+          a11yGuideIntro: '視覚障害の方や高齢者、キーボード操作の方でも快適に使える支援機能を搭載しています：',
+          btnTestVoice: '音声読み上げをテスト',
+          voiceTestText: 'こんにちは。多用途万年暦の音声読み上げテストです。正常に動作しています。',
+          inlineDisclaimerTitle: '免責事項とプライバシー',
+          footerNote: '個人メモは端末内のみに保存されます。祝日は任意で公開データとオンライン同期可能です。',
+          btnViewDisclaimer: '免責事項を詳しく見る',
+          btnAcceptDisclaimer: '確認しました',
+          osSteps: [
+            { title: '🤖 Android（ホーム画面追加 / APK 化）', body: 'Chrome のメニューから「ホーム画面に追加」を選択するとアプリのように利用できます。独立した .apk が必要な場合は Capacitor や Android WebView で単一 HTML をパッケージ化できます。' },
+            { title: '🍎 iPhone / iPad（iOS / iPadOS）', body: 'Safari の共有ボタンから「ホーム画面に追加」を選択してください。' },
+            { title: '💻 Windows / macOS / Linux', body: '主要ブラウザでそのまま動作し、アプリとしてウィンドウ表示も可能です。' }
+          ],
+          a11yList: [
+            { title: '🔊 音声読み上げ機能', body: '選択した日付・旧暦・祝日・世界時計の時刻を音声で案内します。' },
+            { title: '🌗 ハイコントラスト＆ダークモード', body: '視認性を最大化する黒背景・黄色強調モードをワンタップで切り替え可能です。' },
+            { title: '🔠 3段階の文字サイズ拡大', body: '画面全体の文字サイズとボタンをバランスよく拡大できます。' },
+            { title: '⌨️ キーボード・スクリーンリーダー対応', body: '矢印キーでの日付移動や ARIA ライブ通知に対応しています。' }
+          ],
+          disclaimerParagraphs: [
+            '1. 参考情報としての提供：本アプリに表示される旧暦、二十四節気、世界時計および各地域の祝日は一般的な計算式に基づく参考情報です。',
+            '2. 公式発表の優先：振替休日や法改正による祝日変更は各政府・公的機関の最新発表をご確認ください。',
+            '3. 免責：本アプリの利用により生じたいかなる損害についても開発者は一切の責任を負いません。',
+            '4. プライバシー：個人メモや設定はお使いの端末内にのみ保存され、外部サーバーへ送信されません。',
+            '5. 任意のオンライン祝日同期：「自動同期」または「最新に更新」を利用した場合のみ、公開されている祝日データAPIから読み取り専用で取得・端末内キャッシュします。個人情報は一切送信されず、オフライン時は内蔵計算へ自動切替されます。',
+            '6. 音声機能の互換性：音声読み上げは各OSの音声合成エンジンに依存するため、環境により利用可能な音声が異なります。'
+          ]
+        }
+      };
+
+      /* =====================================================================
+         2. 全球城市資料（世界時鐘用）
+         ===================================================================== */
+      const WORLD_CITIES = [
+        { id: 'HK', tz: 'Asia/Hong_Kong', flag: '🇭🇰', names: { 'zh-Hant': '香港', 'zh-Hans': '香港', en: 'Hong Kong', ja: '香港' } },
+        { id: 'TW', tz: 'Asia/Taipei', flag: '🇹🇼', names: { 'zh-Hant': '台北', 'zh-Hans': '台北', en: 'Taipei', ja: '台北' } },
+        { id: 'BJ', tz: 'Asia/Shanghai', flag: '🇨🇳', names: { 'zh-Hant': '北京 / 上海', 'zh-Hans': '北京 / 上海', en: 'Beijing / Shanghai', ja: '北京・上海' } },
+        { id: 'JP', tz: 'Asia/Tokyo', flag: '🇯🇵', names: { 'zh-Hant': '東京', 'zh-Hans': '东京', en: 'Tokyo', ja: '東京' } },
+        { id: 'SG', tz: 'Asia/Singapore', flag: '🇸🇬', names: { 'zh-Hant': '新加坡', 'zh-Hans': '新加坡', en: 'Singapore', ja: 'シンガポール' } },
+        { id: 'KR', tz: 'Asia/Seoul', flag: '🇰🇷', names: { 'zh-Hant': '首爾', 'zh-Hans': '首尔', en: 'Seoul', ja: 'ソウル' } },
+        { id: 'AU', tz: 'Australia/Sydney', flag: '🇦🇺', names: { 'zh-Hant': '雪梨', 'zh-Hans': '悉尼', en: 'Sydney', ja: 'シドニー' } },
+        { id: 'UK', tz: 'Europe/London', flag: '🇬🇧', names: { 'zh-Hant': '倫敦', 'zh-Hans': '伦敦', en: 'London', ja: 'ロンドン' } },
+        { id: 'FR', tz: 'Europe/Paris', flag: '🇫🇷', names: { 'zh-Hant': '巴黎', 'zh-Hans': '巴黎', en: 'Paris', ja: 'パリ' } },
+        { id: 'US_NY', tz: 'America/New_York', flag: '🇺🇸', names: { 'zh-Hant': '紐約', 'zh-Hans': '纽约', en: 'New York', ja: 'ニューヨーク' } },
+        { id: 'US_LA', tz: 'America/Los_Angeles', flag: '🇺🇸', names: { 'zh-Hant': '洛杉磯', 'zh-Hans': '洛杉矶', en: 'Los Angeles', ja: 'ロサンゼルス' } },
+        { id: 'CA', tz: 'America/Toronto', flag: '🇨🇦', names: { 'zh-Hant': '多倫多', 'zh-Hans': '多伦多', en: 'Toronto', ja: 'トロント' } },
+        { id: 'AE', tz: 'Asia/Dubai', flag: '🇦🇪', names: { 'zh-Hant': '杜拜', 'zh-Hans': '迪拜', en: 'Dubai', ja: 'ドバイ' } }
+      ];
+
+      const REGION_NAMES = {
+        HK: { 'zh-Hant': '香港', 'zh-Hans': '香港', en: 'Hong Kong', ja: '香港' },
+        TW: { 'zh-Hant': '台灣', 'zh-Hans': '台湾', en: 'Taiwan', ja: '台湾' },
+        CN: { 'zh-Hant': '中國大陸', 'zh-Hans': '中国大陆', en: 'Mainland China', ja: '中国本土' },
+        MO: { 'zh-Hant': '澳門', 'zh-Hans': '澳门', en: 'Macau', ja: 'マカオ' },
+        JP: { 'zh-Hant': '日本', 'zh-Hans': '日本', en: 'Japan', ja: '日本' },
+        SG: { 'zh-Hant': '新加坡', 'zh-Hans': '新加坡', en: 'Singapore', ja: 'シンガポール' },
+        UK: { 'zh-Hant': '英國', 'zh-Hans': '英国', en: 'United Kingdom', ja: 'イギリス' },
+        US: { 'zh-Hant': '美國', 'zh-Hans': '美国', en: 'United States', ja: 'アメリカ' }
+      };
+
+      /* =====================================================================
+         3. 應用程式狀態 (持久化於 localStorage + 支援 URL 參數初始化)
+         ===================================================================== */
+      const todayNow = new Date();
+      const STORAGE_KEY = 'universal_perpetual_cal_v1';
+      const SYNC_CACHE_KEY = 'universal_perpetual_cal_synced_holidays_v1';
+
+      let state = {
+        lang: 'zh-Hant',
+        region: 'HK',
+        theme: 'light', // 'light' | 'dark' | 'contrast'
+        fontScale: 'sm', // 'sm' (16px) | 'md' (18.5px) | 'lg' (21px)
+        weekStartsOnMonday: false,
+        use24Hour: true,
+        autoSyncHolidays: true,
+        activeTab: 'calendar',
+        viewYear: todayNow.getFullYear(),
+        viewMonth: todayNow.getMonth(), // 0-11
+        selectedDateStr: formatDateKey(todayNow),
+        clockCities: ['HK', 'TW', 'JP', 'UK', 'US_NY', 'AU'],
+        memos: {},
+        customShareUrl: ''
+      };
+
+      let syncedHolidayStore = {};
+      let isSyncingNow = false;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            state = {
+              ...state,
+              lang: I18N[parsed.lang] ? parsed.lang : state.lang,
+              region: REGION_NAMES[parsed.region] ? parsed.region : state.region,
+              theme: ['light', 'dark', 'contrast'].includes(parsed.theme) ? parsed.theme : state.theme,
+              fontScale: ['sm', 'md', 'lg'].includes(parsed.fontScale) ? parsed.fontScale : state.fontScale,
+              weekStartsOnMonday: Boolean(parsed.weekStartsOnMonday),
+              use24Hour: parsed.use24Hour !== undefined ? Boolean(parsed.use24Hour) : true,
+              autoSyncHolidays: parsed.autoSyncHolidays !== undefined ? Boolean(parsed.autoSyncHolidays) : true,
+              clockCities: Array.isArray(parsed.clockCities) && parsed.clockCities.length > 0 ? parsed.clockCities : state.clockCities,
+              memos: parsed.memos && typeof parsed.memos === 'object' ? parsed.memos : {},
+              customShareUrl: typeof parsed.customShareUrl === 'string' ? parsed.customShareUrl : ''
+            };
+          }
+        } catch (err) {
+          console.warn('讀取本機設定失敗，使用預設值:', err);
+        }
+
+        // 若透過 QR Code 連結開啟且附帶 ?lang=...&region=... 參數，優先套用分享者指定之語系與地區
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const qLang = params.get('lang');
+          const qRegion = params.get('region');
+          if (qLang && I18N[qLang]) state.lang = qLang;
+          if (qRegion && REGION_NAMES[qRegion]) state.region = qRegion;
+        } catch (_) {}
+
+        try {
+          const rawSync = localStorage.getItem(SYNC_CACHE_KEY);
+          if (rawSync) {
+            const parsedSync = JSON.parse(rawSync);
+            if (parsedSync && typeof parsedSync === 'object') syncedHolidayStore = parsedSync;
+          }
+        } catch (err) {
+          console.warn('讀取假期快取失敗:', err);
+        }
+      }
+
+      function saveState() {
+        try {
+          const toSave = {
+            lang: state.lang,
+            region: state.region,
+            theme: state.theme,
+            fontScale: state.fontScale,
+            weekStartsOnMonday: state.weekStartsOnMonday,
+            use24Hour: state.use24Hour,
+            autoSyncHolidays: state.autoSyncHolidays,
+            clockCities: state.clockCities,
+            memos: state.memos,
+            customShareUrl: state.customShareUrl
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+        } catch (err) {
+          console.warn('無法儲存設定至 localStorage:', err);
+        }
+      }
+
+      function saveSyncedHolidayStore() {
+        try {
+          localStorage.setItem(SYNC_CACHE_KEY, JSON.stringify(syncedHolidayStore));
+        } catch (err) {
+          console.warn('無法儲存假期快取:', err);
+        }
+      }
+
+      /* =====================================================================
+         4. 曆法演算法模組：農曆、二十四節氣、復活節、各地區假期
+         ===================================================================== */
+      function formatDateKey(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function parseDateKey(str) {
+        const [y, m, d] = str.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      const lunarEnFmt = new Intl.DateTimeFormat('en-US-u-ca-chinese', { year: 'numeric', month: 'numeric', day: 'numeric' });
+      const lunarZhFmt = new Intl.DateTimeFormat('zh-Hant-u-ca-chinese', { month: 'long' });
+      const lunarCache = new Map();
+
+      function getLunarInfo(date) {
+        const key = formatDateKey(date);
+        if (lunarCache.has(key)) return lunarCache.get(key);
+
+        let result = { year: date.getFullYear(), month: 1, day: 1, isLeap: false, stemIdx: 0, branchIdx: 0 };
+        try {
+          const parts = lunarEnFmt.formatToParts(date);
+          const zhParts = lunarZhFmt.formatToParts(date);
+          const yearPart = parts.find(p => p.type === 'relatedYear' || p.type === 'year');
+          const monthPart = parts.find(p => p.type === 'month');
+          const dayPart = parts.find(p => p.type === 'day');
+          const zhMonthPart = zhParts.find(p => p.type === 'month');
+
+          const lunarYear = yearPart ? parseInt(yearPart.value, 10) : date.getFullYear();
+          const rawMonthStr = monthPart ? monthPart.value : '1';
+          const isLeap = /bis/i.test(rawMonthStr) || (zhMonthPart && /[閏闰]/.test(zhMonthPart.value));
+          const monthNum = parseInt(rawMonthStr.replace(/\D/g, ''), 10) || 1;
+          const dayNum = dayPart ? parseInt(dayPart.value, 10) : 1;
+
+          const stemIdx = ((lunarYear - 4) % 10 + 10) % 10;
+          const branchIdx = ((lunarYear - 4) % 12 + 12) % 12;
+
+          result = { year: lunarYear, month: monthNum, day: dayNum, isLeap, stemIdx, branchIdx };
+        } catch (err) {
+          console.warn('農曆轉換回退:', err);
+        }
+
+        lunarCache.set(key, result);
+        return result;
+      }
+
+      // 24 節氣計算常數表 (1900–2099)
+      const SOLAR_C_20 = [
+        6.11, 20.84, 4.6295, 19.4599, 6.3826, 21.4155, 5.59, 20.888,
+        6.318, 21.86, 6.5, 22.20, 7.928, 23.65, 8.35, 23.95,
+        8.44, 23.822, 9.098, 24.218, 8.218, 23.08, 7.9, 22.60
+      ];
+      const SOLAR_C_21 = [
+        5.4055, 20.12, 3.87, 18.73, 5.63, 20.646, 4.81, 20.1,
+        5.52, 21.04, 5.678, 21.37, 7.108, 22.83, 7.5, 23.13,
+        7.646, 23.042, 8.318, 23.438, 7.438, 22.36, 7.18, 21.94
+      ];
+      const solarTermYearCache = new Map();
+
+      function getSolarTermsForYear(year) {
+        if (solarTermYearCache.has(year)) return solarTermYearCache.get(year);
+        const map = {};
+        if (year >= 1900 && year <= 2099) {
+          const is21 = year >= 2000;
+          const y = year % 100;
+          const cArr = is21 ? SOLAR_C_21 : SOLAR_C_20;
+          for (let i = 0; i < 24; i++) {
+            const month = Math.floor(i / 2) + 1;
+            const leapAdj = i < 4 ? Math.floor((y - 1) / 4) : Math.floor(y / 4);
+            let day = Math.floor(y * 0.2422 + cArr[i]) - leapAdj;
+            if (year === 2000 && i < 4) day += 1;
+            const key = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            map[key] = i;
+          }
+        }
+        solarTermYearCache.set(year, map);
+        return map;
+      }
+
+      // Meeus/Jones/Butcher 復活節演算法
+      function getEasterSunday(year) {
+        const a = year % 19;
+        const b = Math.floor(year / 100);
+        const c = year % 100;
+        const d = Math.floor(b / 4);
+        const e = b % 4;
+        const f = Math.floor((b + 8) / 25);
+        const g = Math.floor((b - f + 1) / 3);
+        const h = (19 * a + b - d - g + 15) % 30;
+        const i = Math.floor(c / 4);
+        const k = c % 4;
+        const l = (32 + 2 * e + 2 * i - h - k) % 7;
+        const m = Math.floor((a + 11 * h + 22 * l) / 451);
+        const month = Math.floor((h + l - 7 * m + 114) / 31);
+        const day = ((h + l - 7 * m + 114) % 31) + 1;
+        return new Date(year, month - 1, day);
+      }
+
+      function addDays(date, offset) {
+        const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        d.setDate(d.getDate() + offset);
+        return d;
+      }
+
+      function getNthWeekdayOfMonth(year, month1Based, weekday, nth) {
+        if (nth > 0) {
+          const first = new Date(year, month1Based - 1, 1);
+          const diff = (weekday - first.getDay() + 7) % 7;
+          return new Date(year, month1Based - 1, 1 + diff + (nth - 1) * 7);
+        } else {
+          const last = new Date(year, month1Based, 0);
+          const diff = (last.getDay() - weekday + 7) % 7;
+          return new Date(year, month1Based - 1, last.getDate() - diff);
+        }
+      }
+
+      function findLunarDateInYear(year, targetMonth, targetDay) {
+        const start = new Date(year, 0, 1);
+        const end = new Date(year, 11, 31);
+        for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+          const info = getLunarInfo(d);
+          if (!info.isLeap && info.month === targetMonth && info.day === targetDay) {
+            return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+          }
+        }
+        return null;
+      }
+
+      const HOLIDAY_NAMES = {
+        newYear: { 'zh-Hant': '元旦', 'zh-Hans': '元旦', en: "New Year's Day", ja: '元日' },
+        cny1: { 'zh-Hant': '農曆年初一', 'zh-Hans': '春节（初一）', en: 'Lunar New Year Day 1', ja: '春節（旧正月1日）' },
+        cny2: { 'zh-Hant': '農曆年初二', 'zh-Hans': '春节（初二）', en: 'Lunar New Year Day 2', ja: '春節（旧正月2日）' },
+        cny3: { 'zh-Hant': '農曆年初三', 'zh-Hans': '春节（初三）', en: 'Lunar New Year Day 3', ja: '春節（旧正月3日）' },
+        cnyEve: { 'zh-Hant': '農曆除夕', 'zh-Hans': '农历除夕', en: 'Lunar New Year Eve', ja: '旧大晦日' },
+        goodFriday: { 'zh-Hant': '耶穌受難節', 'zh-Hans': '耶稣受难节', en: 'Good Friday', ja: '聖金曜日' },
+        easterSat: { 'zh-Hant': '耶穌受難節翌日', 'zh-Hans': '耶稣受难节翌日', en: 'Day following Good Friday', ja: '聖土曜日' },
+        easterMon: { 'zh-Hant': '復活節星期一', 'zh-Hans': '复活节星期一', en: 'Easter Monday', ja: 'イースターマンデー' },
+        qingming: { 'zh-Hant': '清明節', 'zh-Hans': '清明节', en: 'Ching Ming Festival', ja: '清明節' },
+        labourDay: { 'zh-Hant': '勞動節', 'zh-Hans': '劳动节', en: 'Labour Day', ja: 'メーデー' },
+        buddha: { 'zh-Hant': '佛誕', 'zh-Hans': '佛诞', en: "Buddha's Birthday", ja: '仏誕節' },
+        dragonBoat: { 'zh-Hant': '端午節', 'zh-Hans': '端午节', en: 'Tuen Ng / Dragon Boat Festival', ja: '端午節' },
+        hksar: { 'zh-Hant': '香港特別行政區成立紀念日', 'zh-Hans': '香港特别行政区成立纪念日', en: 'HKSAR Establishment Day', ja: '香港特別行政区成立記念日' },
+        midAutumn: { 'zh-Hant': '中秋節', 'zh-Hans': '中秋节', en: 'Mid-Autumn Festival', ja: '中秋節' },
+        midAutumnNext: { 'zh-Hant': '中秋節翌日', 'zh-Hans': '中秋节翌日', en: 'Day following Mid-Autumn Festival', ja: '中秋節翌日' },
+        nationalDayCN: { 'zh-Hant': '國慶日', 'zh-Hans': '国庆节', en: 'National Day', ja: '国慶節' },
+        chungYeung: { 'zh-Hant': '重陽節', 'zh-Hans': '重阳节', en: 'Chung Yeung Festival', ja: '重陽節' },
+        christmas: { 'zh-Hant': '聖誕節', 'zh-Hans': '圣诞节', en: 'Christmas Day', ja: 'クリスマス' },
+        boxingDay: { 'zh-Hant': '聖誕節後第一個周日 / 節禮日', 'zh-Hans': '节礼日', en: 'Boxing Day / First Weekday after Christmas', ja: 'ボクシング・デー' },
+        tw228: { 'zh-Hant': '和平紀念日', 'zh-Hans': '和平纪念日', en: 'Peace Memorial Day', ja: '和平記念日' },
+        twChild: { 'zh-Hant': '兒童節', 'zh-Hans': '儿童节', en: "Children's Day", ja: 'こどもの日（台湾）' },
+        twNational: { 'zh-Hant': '雙十節', 'zh-Hans': '双十节', en: 'National Day (Double Ten)', ja: '双十節' },
+        moSar: { 'zh-Hant': '澳門特別行政區成立紀念日', 'zh-Hans': '澳门特别行政区成立纪念日', en: 'Macau SAR Establishment Day', ja: 'マカオ特別行政区成立記念日' },
+        winterSolstice: { 'zh-Hant': '冬至', 'zh-Hans': '冬至', en: 'Winter Solstice', ja: '冬至' },
+        jpComingOfAge: { 'zh-Hant': '成人之日', 'zh-Hans': '成人日', en: 'Coming of Age Day', ja: '成人の日' },
+        jpFoundation: { 'zh-Hant': '建國紀念之日', 'zh-Hans': '建国纪念日', en: 'National Foundation Day', ja: '建国記念の日' },
+        jpEmperor: { 'zh-Hant': '天皇誕生日', 'zh-Hans': '天皇诞生日', en: "Emperor's Birthday", ja: '天皇誕生日' },
+        jpVernal: { 'zh-Hant': '春分之日', 'zh-Hans': '春分日', en: 'Vernal Equinox Day', ja: '春分の日' },
+        jpShowa: { 'zh-Hant': '昭和之日', 'zh-Hans': '昭和日', en: 'Showa Day', ja: '昭和の日' },
+        jpConstitution: { 'zh-Hant': '憲法紀念日', 'zh-Hans': '宪法纪念日', en: 'Constitution Memorial Day', ja: '憲法記念日' },
+        jpGreenery: { 'zh-Hant': '綠之日', 'zh-Hans': '绿之日', en: 'Greenery Day', ja: 'みどりの日' },
+        jpChildren: { 'zh-Hant': '兒童之日', 'zh-Hans': '儿童节', en: "Children's Day", ja: 'こどもの日' },
+        jpMarine: { 'zh-Hant': '海之日', 'zh-Hans': '海之日', en: 'Marine Day', ja: '海の日' },
+        jpMountain: { 'zh-Hant': '山之日', 'zh-Hans': '山之日', en: 'Mountain Day', ja: '山の日' },
+        jpRespectAged: { 'zh-Hant': '敬老之日', 'zh-Hans': '敬老日', en: 'Respect for the Aged Day', ja: '敬老の日' },
+        jpAutumn: { 'zh-Hant': '秋分之日', 'zh-Hans': '秋分日', en: 'Autumnal Equinox Day', ja: '秋分の日' },
+        jpSports: { 'zh-Hant': '體育之日', 'zh-Hans': '体育日', en: 'Sports Day', ja: 'スポーツの日' },
+        jpCulture: { 'zh-Hant': '文化之日', 'zh-Hans': '文化日', en: 'Culture Day', ja: '文化の日' },
+        jpLabourThanks: { 'zh-Hant': '勤勞感謝之日', 'zh-Hans': '勤劳感谢日', en: 'Labour Thanksgiving Day', ja: '勤労感謝の日' },
+        sgNational: { 'zh-Hant': '新加坡國慶日', 'zh-Hans': '新加坡国庆日', en: 'Singapore National Day', ja: 'シンガポール建国記念日' },
+        ukEarlyMay: { 'zh-Hant': '五月初銀行假日', 'zh-Hans': '五月初银行假日', en: 'Early May Bank Holiday', ja: 'アーリーメイ・バンクホリデー' },
+        ukSpringBank: { 'zh-Hant': '春季銀行假日', 'zh-Hans': '春季银行假日', en: 'Spring Bank Holiday', ja: 'スプリング・バンクホリデー' },
+        ukSummerBank: { 'zh-Hant': '夏季銀行假日', 'zh-Hans': '夏季银行假日', en: 'Summer Bank Holiday', ja: 'サマー・バンクホリデー' },
+        usMLK: { 'zh-Hant': '馬丁路德金紀念日', 'zh-Hans': '马丁路德金纪念日', en: 'Martin Luther King Jr. Day', ja: 'マーティン・ルーサー・キング記念日' },
+        usPresidents: { 'zh-Hant': '總統日', 'zh-Hans': '总统日', en: "Presidents' Day", ja: '大統領の日' },
+        usMemorial: { 'zh-Hant': '陣亡將士紀念日', 'zh-Hans': '阵亡将士纪念日', en: 'Memorial Day', ja: '戦没将兵追悼記念日' },
+        usJuneteenth: { 'zh-Hant': '六月節', 'zh-Hans': '六月节', en: 'Juneteenth', ja: 'ジューンティーンス' },
+        usIndependence: { 'zh-Hant': '獨立日', 'zh-Hans': '独立日', en: 'Independence Day', ja: '独立記念日' },
+        usLabor: { 'zh-Hant': '美國勞動節', 'zh-Hans': '美国劳动节', en: 'Labor Day', ja: 'レイバー・デー' },
+        usVeterans: { 'zh-Hant': '退伍軍人節', 'zh-Hans': '退伍军人节', en: 'Veterans Day', ja: '復員軍人の日' },
+        usThanksgiving: { 'zh-Hant': '感恩節', 'zh-Hans': '感恩节', en: 'Thanksgiving Day', ja: '感謝祭' }
+      };
+
+      const holidayCache = new Map();
+
+      function getHolidaysForYear(year, region) {
+        const cacheKey = `${year}_${region}`;
+        if (holidayCache.has(cacheKey)) return holidayCache.get(cacheKey);
+
+        const map = {};
+        const add = (dateOrStr, nameKey) => {
+          if (!dateOrStr) return;
+          const k = typeof dateOrStr === 'string' ? dateOrStr : formatDateKey(dateOrStr);
+          if (!map[k]) map[k] = [];
+          if (!map[k].includes(nameKey)) map[k].push(nameKey);
+        };
+
+        const solarMap = getSolarTermsForYear(year);
+        const findSolarKey = (idx) => Object.keys(solarMap).find(k => solarMap[k] === idx);
+
+        const cny1 = findLunarDateInYear(year, 1, 1);
+        const buddha = findLunarDateInYear(year, 4, 8);
+        const dragonBoat = findLunarDateInYear(year, 5, 5);
+        const midAutumn = findLunarDateInYear(year, 8, 15);
+        const chungYeung = findLunarDateInYear(year, 9, 9);
+        const easter = getEasterSunday(year);
+
+        if (region === 'HK') {
+          add(`${year}-01-01`, 'newYear');
+          if (cny1) { add(cny1, 'cny1'); add(addDays(cny1, 1), 'cny2'); add(addDays(cny1, 2), 'cny3'); }
+          add(addDays(easter, -2), 'goodFriday');
+          add(addDays(easter, -1), 'easterSat');
+          add(addDays(easter, 1), 'easterMon');
+          add(findSolarKey(6), 'qingming');
+          add(`${year}-05-01`, 'labourDay');
+          add(buddha, 'buddha');
+          add(dragonBoat, 'dragonBoat');
+          add(`${year}-07-01`, 'hksar');
+          if (midAutumn) add(addDays(midAutumn, 1), 'midAutumnNext');
+          add(`${year}-10-01`, 'nationalDayCN');
+          add(chungYeung, 'chungYeung');
+          add(`${year}-12-25`, 'christmas');
+          add(`${year}-12-26`, 'boxingDay');
+        } else if (region === 'TW') {
+          add(`${year}-01-01`, 'newYear');
+          if (cny1) { add(addDays(cny1, -1), 'cnyEve'); add(cny1, 'cny1'); add(addDays(cny1, 1), 'cny2'); add(addDays(cny1, 2), 'cny3'); }
+          add(`${year}-02-28`, 'tw228');
+          add(`${year}-04-04`, 'twChild');
+          add(findSolarKey(6), 'qingming');
+          add(`${year}-05-01`, 'labourDay');
+          add(dragonBoat, 'dragonBoat');
+          add(midAutumn, 'midAutumn');
+          add(`${year}-10-10`, 'twNational');
+        } else if (region === 'CN') {
+          add(`${year}-01-01`, 'newYear');
+          if (cny1) { add(addDays(cny1, -1), 'cnyEve'); add(cny1, 'cny1'); add(addDays(cny1, 1), 'cny2'); add(addDays(cny1, 2), 'cny3'); }
+          add(findSolarKey(6), 'qingming');
+          add(`${year}-05-01`, 'labourDay');
+          add(dragonBoat, 'dragonBoat');
+          add(midAutumn, 'midAutumn');
+          add(`${year}-10-01`, 'nationalDayCN');
+        } else if (region === 'MO') {
+          add(`${year}-01-01`, 'newYear');
+          if (cny1) { add(cny1, 'cny1'); add(addDays(cny1, 1), 'cny2'); add(addDays(cny1, 2), 'cny3'); }
+          add(addDays(easter, -2), 'goodFriday');
+          add(addDays(easter, -1), 'easterSat');
+          add(findSolarKey(6), 'qingming');
+          add(`${year}-05-01`, 'labourDay');
+          add(buddha, 'buddha');
+          add(dragonBoat, 'dragonBoat');
+          if (midAutumn) add(addDays(midAutumn, 1), 'midAutumnNext');
+          add(`${year}-10-01`, 'nationalDayCN');
+          add(chungYeung, 'chungYeung');
+          add(`${year}-12-20`, 'moSar');
+          add(findSolarKey(23), 'winterSolstice');
+          add(`${year}-12-25`, 'christmas');
+        } else if (region === 'JP') {
+          add(`${year}-01-01`, 'newYear');
+          add(getNthWeekdayOfMonth(year, 1, 1, 2), 'jpComingOfAge');
+          add(`${year}-02-11`, 'jpFoundation');
+          add(`${year}-02-23`, 'jpEmperor');
+          add(findSolarKey(5), 'jpVernal');
+          add(`${year}-04-29`, 'jpShowa');
+          add(`${year}-05-03`, 'jpConstitution');
+          add(`${year}-05-04`, 'jpGreenery');
+          add(`${year}-05-05`, 'jpChildren');
+          add(getNthWeekdayOfMonth(year, 7, 1, 3), 'jpMarine');
+          add(`${year}-08-11`, 'jpMountain');
+          add(getNthWeekdayOfMonth(year, 9, 1, 3), 'jpRespectAged');
+          add(findSolarKey(17), 'jpAutumn');
+          add(getNthWeekdayOfMonth(year, 10, 1, 2), 'jpSports');
+          add(`${year}-11-03`, 'jpCulture');
+          add(`${year}-11-23`, 'jpLabourThanks');
+        } else if (region === 'SG') {
+          add(`${year}-01-01`, 'newYear');
+          if (cny1) { add(cny1, 'cny1'); add(addDays(cny1, 1), 'cny2'); }
+          add(addDays(easter, -2), 'goodFriday');
+          add(`${year}-05-01`, 'labourDay');
+          add(`${year}-08-09`, 'sgNational');
+          add(`${year}-12-25`, 'christmas');
+        } else if (region === 'UK') {
+          add(`${year}-01-01`, 'newYear');
+          add(addDays(easter, -2), 'goodFriday');
+          add(addDays(easter, 1), 'easterMon');
+          add(getNthWeekdayOfMonth(year, 5, 1, 1), 'ukEarlyMay');
+          add(getNthWeekdayOfMonth(year, 5, 1, -1), 'ukSpringBank');
+          add(getNthWeekdayOfMonth(year, 8, 1, -1), 'ukSummerBank');
+          add(`${year}-12-25`, 'christmas');
+          add(`${year}-12-26`, 'boxingDay');
+        } else if (region === 'US') {
+          add(`${year}-01-01`, 'newYear');
+          add(getNthWeekdayOfMonth(year, 1, 1, 3), 'usMLK');
+          add(getNthWeekdayOfMonth(year, 2, 1, 3), 'usPresidents');
+          add(getNthWeekdayOfMonth(year, 5, 1, -1), 'usMemorial');
+          add(`${year}-06-19`, 'usJuneteenth');
+          add(`${year}-07-04`, 'usIndependence');
+          add(getNthWeekdayOfMonth(year, 9, 1, 1), 'usLabor');
+          add(`${year}-11-11`, 'usVeterans');
+          add(getNthWeekdayOfMonth(year, 11, 4, 4), 'usThanksgiving');
+          add(`${year}-12-25`, 'christmas');
+        }
+
+        holidayCache.set(cacheKey, map);
+        return map;
+      }
+
+      function getEffectiveHolidaysMap(year, region, lang) {
+        const cacheKey = `${year}_${region}`;
+        const cached = syncedHolidayStore[cacheKey];
+        if (cached && cached.items && Object.keys(cached.items).length > 0) {
+          const map = {};
+          Object.keys(cached.items).forEach(dateKey => {
+            map[dateKey] = cached.items[dateKey].map(entry => (lang === 'en' ? (entry.en || entry.local) : (entry.local || entry.en)));
+          });
+          return { map, isSynced: true, meta: { updatedAt: cached.updatedAt, source: cached.source } };
+        }
+
+        const algoMap = getHolidaysForYear(year, region);
+        const map = {};
+        Object.keys(algoMap).forEach(dateKey => {
+          map[dateKey] = algoMap[dateKey].map(k => (HOLIDAY_NAMES[k] && HOLIDAY_NAMES[k][lang]) || k);
+        });
+        return { map, isSynced: false, meta: null };
+      }
+
+      function getHolidayLabelsForDate(dateKey, region, lang) {
+        const year = parseInt(dateKey.slice(0, 4), 10);
+        const { map } = getEffectiveHolidaysMap(year, region, lang);
+        return map[dateKey] || [];
+      }
+
+      /* =====================================================================
+         4B. 連線同步官方假期模組（離線優先 + 多來源容錯 + 本機快取）
+         ===================================================================== */
+      async function fetchJsonWithTimeout(url, timeoutMs = 7000) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          const resp = await fetch(url, { signal: controller.signal, cache: 'no-store' });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          return await resp.json();
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      async function fetchRemoteHolidaysByRegion(year, region, lang) {
+        const items = {};
+        const pushItem = (dateKey, localName, enName) => {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return;
+          if (!items[dateKey]) items[dateKey] = [];
+          const cleanLocal = String(localName || enName || '').trim();
+          const cleanEn = String(enName || localName || '').trim();
+          if (!cleanLocal) return;
+          const exists = items[dateKey].some(e => e.local === cleanLocal || e.en === cleanEn);
+          if (!exists) items[dateKey].push({ local: cleanLocal, en: cleanEn });
+        };
+
+        if (region === 'HK') {
+          try {
+            const file = lang === 'en' ? 'en.json' : (lang === 'zh-Hans' ? 'sc.json' : 'tc.json');
+            const data = await fetchJsonWithTimeout(`https://www.1823.gov.hk/common/ical/${file}`, 5500);
+            const events = data && data.vcalendar && data.vcalendar[0] && data.vcalendar[0].vevent;
+            if (Array.isArray(events)) {
+              events.forEach(ev => {
+                const rawDt = Array.isArray(ev.dtstart) ? ev.dtstart[0] : ev.dtstart;
+                if (typeof rawDt === 'string' && rawDt.startsWith(String(year)) && rawDt.length >= 8) {
+                  const dateKey = `${rawDt.slice(0, 4)}-${rawDt.slice(4, 6)}-${rawDt.slice(6, 8)}`;
+                  pushItem(dateKey, ev.summary, ev.summary);
+                }
+              });
+              if (Object.keys(items).length > 0) return { source: 'HK 1823 Gov', items };
+            }
+          } catch (_) {}
+        }
+
+        if (region === 'TW') {
+          try {
+            const data = await fetchJsonWithTimeout(`https://cdn.jsdelivr.net/gh/ruyut/TaiwanCalendar/data/${year}.json`, 6500);
+            if (Array.isArray(data)) {
+              data.forEach(row => {
+                if (row && row.isHoliday && row.description && String(row.description).trim() && typeof row.date === 'string' && row.date.length === 8) {
+                  const dateKey = `${row.date.slice(0, 4)}-${row.date.slice(4, 6)}-${row.date.slice(6, 8)}`;
+                  pushItem(dateKey, row.description, row.description);
+                }
+              });
+              if (Object.keys(items).length > 0) return { source: 'TW DGPA OpenData', items };
+            }
+          } catch (_) {}
+        }
+
+        if (region === 'CN') {
+          try {
+            const data = await fetchJsonWithTimeout(`https://cdn.jsdelivr.net/gh/NateScarlet/holiday-cn@master/${year}.json`, 6500);
+            if (data && Array.isArray(data.days)) {
+              data.days.forEach(row => {
+                if (row && row.isOffDay && row.date && row.name) pushItem(row.date, row.name, row.name);
+              });
+              if (Object.keys(items).length > 0) return { source: 'CN Holiday OpenData', items };
+            }
+          } catch (_) {}
+        }
+
+        if (region === 'JP') {
+          try {
+            const data = await fetchJsonWithTimeout(`https://holidays-jp.github.io/api/v1/${year}/date.json`, 6500);
+            if (data && typeof data === 'object' && !Array.isArray(data)) {
+              Object.entries(data).forEach(([dateKey, name]) => pushItem(dateKey, name, name));
+              if (Object.keys(items).length > 0) return { source: 'JP Holidays API', items };
+            }
+          } catch (_) {}
+        }
+
+        const nagerCodeMap = { HK: 'HK', TW: 'TW', CN: 'CN', MO: 'MO', JP: 'JP', SG: 'SG', UK: 'GB', US: 'US' };
+        const countryCode = nagerCodeMap[region] || region;
+        const nagerData = await fetchJsonWithTimeout(`https://date.nager.at/api/v3/PublicHolidays/${year}/${countryCode}`, 7000);
+        if (Array.isArray(nagerData) && nagerData.length > 0) {
+          nagerData.forEach(entry => {
+            if (entry && entry.date) pushItem(entry.date, entry.localName || entry.name, entry.name || entry.localName);
+          });
+          if (Object.keys(items).length > 0) return { source: 'Nager.Date API', items };
+        }
+
+        throw new Error('No online holiday records returned');
+      }
+
+      async function syncHolidaysOnline(year, region, silent = false) {
+        if (isSyncingNow) return;
+        const t = I18N[state.lang];
+        const btn = document.getElementById('btn-sync-holidays');
+        const labelSpan = document.getElementById('ui-btn-sync-holidays');
+        const iconSpan = document.getElementById('sync-btn-icon');
+
+        isSyncingNow = true;
+        if (btn) {
+          btn.disabled = true;
+          btn.setAttribute('aria-busy', 'true');
+          btn.classList.add('opacity-70');
+        }
+        if (labelSpan) labelSpan.textContent = t.btnSyncing;
+        if (iconSpan) iconSpan.classList.add('animate-spin');
+
+        try {
+          if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('Offline');
+          const result = await fetchRemoteHolidaysByRegion(year, region, state.lang);
+          const cacheKey = `${year}_${region}`;
+          syncedHolidayStore[cacheKey] = {
+            updatedAt: formatDateKey(new Date()),
+            source: result.source,
+            items: result.items
+          };
+          saveSyncedHolidayStore();
+
+          if (state.viewYear === year && state.region === region) renderCalendar();
+          if (!silent) {
+            const count = Object.keys(result.items).length;
+            showToast(t.toastSyncSuccess(REGION_NAMES[region][state.lang], year, count));
+          }
+        } catch (err) {
+          console.warn('連線同步假期失敗，改用離線演算法保底:', err);
+          if (!silent) showToast(t.toastSyncFallback, 'error');
+        } finally {
+          isSyncingNow = false;
+          if (btn) {
+            btn.disabled = false;
+            btn.setAttribute('aria-busy', 'false');
+            btn.classList.remove('opacity-70');
+          }
+          if (labelSpan) labelSpan.textContent = I18N[state.lang].btnSyncNow;
+          if (iconSpan) iconSpan.classList.remove('animate-spin');
+        }
+      }
+
+      function maybeAutoSyncHolidays(year, region) {
+        if (!state.autoSyncHolidays) return;
+        const currYear = new Date().getFullYear();
+        if (year < currYear - 2 || year > currYear + 2) return;
+        const cacheKey = `${year}_${region}`;
+        if (syncedHolidayStore[cacheKey]) return;
+        syncHolidaysOnline(year, region, true);
+      }
+
+      /* =====================================================================
+         5. 無障礙輔助功能模組 (通知、語音朗讀、字體縮放、高對比主題)
+         ===================================================================== */
+      function announceSR(message) {
+        const el = document.getElementById('sr-announcer');
+        if (!el) return;
+        el.textContent = '';
+        setTimeout(() => { el.textContent = message; }, 40);
+      }
+
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const toast = document.createElement('div');
+        const colorCls = type === 'error'
+          ? 'bg-rose-700 text-white border-rose-500'
+          : 'bg-slate-900 dark:bg-blue-700 text-white border-slate-700';
+        toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-sm font-bold flex items-center justify-between gap-3 ${colorCls}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        announceSR(message);
+        setTimeout(() => toast.remove(), 3200);
+      }
+
+      function copyTextSafe(text) {
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+          } else {
+            fallbackCopy(text);
+          }
+          showToast(I18N[state.lang].toastCopied);
+        } catch (err) {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const temp = document.createElement('textarea');
+        temp.value = text;
+        temp.style.position = 'fixed';
+        temp.style.opacity = '0';
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+      }
+
+      function speakText(text) {
+        const t = I18N[state.lang];
+        if (!('speechSynthesis' in window)) {
+          showToast(t.toastVoiceUnsupported, 'error');
+          return;
+        }
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          let targetLang = 'zh-HK';
+          if (state.lang === 'zh-Hant') targetLang = state.region === 'TW' ? 'zh-TW' : 'zh-HK';
+          else if (state.lang === 'zh-Hans') targetLang = 'zh-CN';
+          else if (state.lang === 'en') targetLang = 'en-US';
+          else if (state.lang === 'ja') targetLang = 'ja-JP';
+
+          utter.lang = targetLang;
+          utter.rate = 0.95;
+
+          const voices = window.speechSynthesis.getVoices();
+          if (voices && voices.length) {
+            const matched = voices.find(v => v.lang.toLowerCase() === targetLang.toLowerCase())
+              || voices.find(v => v.lang.toLowerCase().startsWith(targetLang.slice(0, 2).toLowerCase()));
+            if (matched) utter.voice = matched;
+          }
+
+          window.speechSynthesis.speak(utter);
+          showToast(t.toastVoiceSpeaking);
+        } catch (err) {
+          console.error('語音朗讀錯誤:', err);
+          showToast(t.toastVoiceUnsupported, 'error');
+        }
+      }
+
+      function applyFontScale() {
+        const map = { sm: '16px', md: '18.5px', lg: '21px' };
+        document.documentElement.style.fontSize = map[state.fontScale] || '16px';
+
+        ['sm', 'md', 'lg'].forEach(sz => {
+          const btn = document.getElementById(`btn-font-${sz}`);
+          if (!btn) return;
+          const active = state.fontScale === sz;
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+          btn.classList.toggle('bg-blue-600', active);
+          btn.classList.toggle('text-white', active);
+        });
+      }
+
+      function applyTheme() {
+        const html = document.documentElement;
+        const body = document.getElementById('app-body');
+        const header = document.getElementById('app-header');
+        const footer = document.getElementById('app-footer');
+        const mobileNav = document.getElementById('mobile-bottom-nav');
+        const modalCard = document.getElementById('disclaimer-modal-card');
+        const qrModalCard = document.getElementById('qr-modal-card');
+        const surfaces = document.querySelectorAll('.card-surface');
+
+        html.classList.remove('dark');
+        body.classList.remove('bg-black', 'text-yellow-300');
+        header.classList.remove('bg-black', 'border-yellow-400', 'border-b-2');
+        footer.classList.remove('bg-black', 'border-yellow-400', 'border-t-2', 'text-yellow-200');
+        if (mobileNav) mobileNav.classList.remove('bg-black', 'border-yellow-400', 'border-t-2', 'text-yellow-200');
+        if (modalCard) modalCard.classList.remove('bg-black', 'text-yellow-300', 'border-yellow-400');
+        if (qrModalCard) qrModalCard.classList.remove('bg-black', 'text-yellow-300', 'border-yellow-400');
+
+        surfaces.forEach(s => s.classList.remove('bg-black', 'border-yellow-400', 'border-2', 'text-yellow-200'));
+
+        const t = I18N[state.lang];
+        const iconEl = document.getElementById('theme-icon');
+        const labelEl = document.getElementById('theme-label');
+
+        if (state.theme === 'dark') {
+          html.classList.add('dark');
+          iconEl.textContent = '🌙';
+          labelEl.textContent = t.themeDark;
+        } else if (state.theme === 'contrast') {
+          html.classList.add('dark');
+          body.classList.add('bg-black', 'text-yellow-300');
+          header.classList.add('bg-black', 'border-yellow-400', 'border-b-2');
+          footer.classList.add('bg-black', 'border-yellow-400', 'border-t-2', 'text-yellow-200');
+          if (mobileNav) mobileNav.classList.add('bg-black', 'border-yellow-400', 'border-t-2', 'text-yellow-200');
+          if (modalCard) modalCard.classList.add('bg-black', 'text-yellow-300', 'border-yellow-400');
+          if (qrModalCard) qrModalCard.classList.add('bg-black', 'text-yellow-300', 'border-yellow-400');
+          surfaces.forEach(s => s.classList.add('bg-black', 'border-yellow-400', 'border-2', 'text-yellow-200'));
+          iconEl.textContent = '👁️';
+          labelEl.textContent = t.themeContrast;
+        } else {
+          iconEl.textContent = '☀️';
+          labelEl.textContent = t.themeLight;
+        }
+      }
+
+      /* =====================================================================
+         6. QR Code 產生、海報圖卡匯出與分享模組
+         ===================================================================== */
+      function isLocalOrSandboxUrl(urlStr) {
+        return !/^https?:\/\//i.test(urlStr) || /^(https?:\/\/)?(localhost|127\.0\.0\.1)/i.test(urlStr);
+      }
+
+      function computeShareUrl(includeParams) {
+        let base = state.customShareUrl.trim();
+        if (!base) {
+          const href = window.location.href || '';
+          base = /^https?:\/\//i.test(href) ? href.split('?')[0].split('#')[0] : 'https://your-site.github.io/perpetual-calendar/';
+        }
+        if (!includeParams) return base;
+        try {
+          const u = new URL(base);
+          u.searchParams.set('lang', state.lang);
+          u.searchParams.set('region', state.region);
+          return u.toString();
+        } catch (_) {
+          return base;
+        }
+      }
+
+      function drawQrToCanvas(canvasEl, text, sizePx) {
+        if (!canvasEl) return false;
+        const ctx = canvasEl.getContext('2d');
+        canvasEl.width = sizePx;
+        canvasEl.height = sizePx;
+
+        if (typeof window.qrcode !== 'function') {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, sizePx, sizePx);
+          ctx.fillStyle = '#64748b';
+          ctx.font = 'bold 13px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('QR Engine Offline', sizePx / 2, sizePx / 2);
+          return false;
+        }
+
+        try {
+          const qr = window.qrcode(0, 'M');
+          qr.addData(text || 'https://example.com');
+          qr.make();
+
+          const count = qr.getModuleCount();
+          const quiet = 2; // 四周留白模組數
+          const cellSize = sizePx / (count + quiet * 2);
+
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, sizePx, sizePx);
+          ctx.fillStyle = '#0f172a';
+
+          for (let r = 0; r < count; r++) {
+            for (let c = 0; c < count; c++) {
+              if (qr.isDark(r, c)) {
+                const x = Math.floor((c + quiet) * cellSize);
+                const y = Math.floor((r + quiet) * cellSize);
+                const w = Math.ceil((c + quiet + 1) * cellSize) - x;
+                const h = Math.ceil((r + quiet + 1) * cellSize) - y;
+                ctx.fillRect(x, y, w, h);
+              }
+            }
+          }
+          return true;
+        } catch (err) {
+          console.warn('繪製 QR Code 失敗:', err);
+          return false;
+        }
+      }
+
+      function refreshQrPreviews(keepInputText = false) {
+        const urlInput = document.getElementById('qr-url-input');
+        const includeCheckbox = document.getElementById('qr-include-params');
+        const localWarn = document.getElementById('qr-local-warning');
+        const fallbackMsg = document.getElementById('qr-fallback-msg');
+
+        const includeParams = includeCheckbox ? includeCheckbox.checked : true;
+        const targetUrl = keepInputText && urlInput && urlInput.value.trim()
+          ? urlInput.value.trim()
+          : computeShareUrl(includeParams);
+
+        if (urlInput && !keepInputText) urlInput.value = targetUrl;
+
+        const isSandbox = !state.customShareUrl.trim() && isLocalOrSandboxUrl(window.location.href || '');
+        if (localWarn) localWarn.classList.toggle('hidden', !isSandbox);
+
+        const okMain = drawQrToCanvas(document.getElementById('qr-main-canvas'), targetUrl, 220);
+        drawQrToCanvas(document.getElementById('qr-mini-canvas'), targetUrl, 132);
+        if (fallbackMsg) fallbackMsg.classList.toggle('hidden', okMain);
+      }
+
+      function downloadQrPosterPng() {
+        const t = I18N[state.lang];
+        const urlInput = document.getElementById('qr-url-input');
+        const shareUrl = (urlInput && urlInput.value.trim()) || computeShareUrl(true);
+
+        const poster = document.createElement('canvas');
+        poster.width = 640;
+        poster.height = 820;
+        const ctx = poster.getContext('2d');
+
+        // 卡片背景
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, poster.width, poster.height);
+
+        // 頂部漸層橫幅
+        const grad = ctx.createLinearGradient(0, 0, 640, 150);
+        grad.addColorStop(0, '#1e3a8a');
+        grad.addColorStop(1, '#4338ca');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 640, 155);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 30px "Noto Sans HK", "Noto Sans SC", "Noto Sans JP", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(t.appTitle, 320, 74);
+
+        ctx.fillStyle = '#dbeafe';
+        ctx.font = '600 18px "Noto Sans HK", "Noto Sans SC", "Noto Sans JP", sans-serif';
+        ctx.fillText(`${REGION_NAMES[state.region][state.lang]} • ${t.qrPosterSub}`, 320, 118);
+
+        // 中央 QR 白色外框
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(110, 195, 420, 420);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(110, 195, 420, 420);
+
+        const qrTemp = document.createElement('canvas');
+        drawQrToCanvas(qrTemp, shareUrl, 380);
+        ctx.drawImage(qrTemp, 130, 215);
+
+        // 底部連結文字
+        ctx.fillStyle = '#334155';
+        ctx.font = '600 16px monospace';
+        const displayUrl = shareUrl.length > 52 ? `${shareUrl.slice(0, 49)}...` : shareUrl;
+        ctx.fillText(displayUrl, 320, 675);
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '500 15px "Noto Sans HK", "Noto Sans SC", "Noto Sans JP", sans-serif';
+        ctx.fillText(t.appSubtitle, 320, 725);
+
+        const link = document.createElement('a');
+        link.download = `perpetual-calendar-qr-${state.region}.png`;
+        link.href = poster.toDataURL('image/png');
+        link.click();
+        showToast(t.toastQrDownloaded);
+      }
+
+      async function triggerNativeShare() {
+        const t = I18N[state.lang];
+        const urlInput = document.getElementById('qr-url-input');
+        const shareUrl = (urlInput && urlInput.value.trim()) || computeShareUrl(true);
+
+        if (navigator.share) {
+          try {
+            await navigator.share({
+              title: t.appTitle,
+              text: t.appSubtitle,
+              url: shareUrl
+            });
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+        copyTextSafe(shareUrl);
+      }
+
+      function openQrModal() {
+        refreshQrPreviews(false);
+        const modal = document.getElementById('qr-modal');
+        modal.classList.remove('hidden');
+        document.getElementById('btn-qr-download').focus();
+      }
+
+      function closeQrModal() {
+        document.getElementById('qr-modal').classList.add('hidden');
+      }
+
+      /* =====================================================================
+         7. 介面渲染與互動邏輯
+         ===================================================================== */
+      function formatLunarReadable(lunarInfo, lang) {
+        const t = I18N[lang];
+        const mStr = (lunarInfo.isLeap ? t.leapPrefix : '') + (t.lunarMonths[lunarInfo.month - 1] || '');
+        const dStr = t.lunarDays[lunarInfo.day - 1] || '';
+        return lang === 'en' ? `${mStr}, ${dStr}` : `${mStr}${dStr}`;
+      }
+
+      function formatGanzhiYear(lunarInfo, lang) {
+        const t = I18N[lang];
+        const gz = `${t.stems[lunarInfo.stemIdx]}${t.branches[lunarInfo.branchIdx]}`;
+        const zodiac = t.zodiacs[lunarInfo.branchIdx];
+        return { gz, zodiac };
+      }
+
+      function renderTranslations() {
+        const t = I18N[state.lang];
+        document.documentElement.lang = state.lang;
+        document.title = t.appTitle;
+
+        const setText = (id, txt) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = txt;
+        };
+
+        setText('skip-link', t.skipLink);
+        setText('ui-app-title', t.appTitle);
+        setText('ui-app-subtitle', t.appSubtitle);
+        setText('ui-btn-speak', t.btnSpeak);
+        setText('ui-btn-qr-top', t.btnQrTop);
+        setText('btn-open-qr-footer', t.btnQrTop);
+        setText('ui-btn-disclaimer-top', t.btnDisclaimer);
+        setText('ui-btn-a11y-menu', t.btnA11yMenu);
+        setText('ui-tab-calendar', t.tabCalendar);
+        setText('ui-tab-clock', t.tabClock);
+        setText('ui-tab-tools', t.tabTools);
+        setText('ui-tab-app', t.tabApp);
+        setText('ui-mtab-calendar', t.tabCalendar);
+        setText('ui-mtab-clock', t.tabClock);
+        setText('ui-mtab-tools', t.mtabTools);
+        setText('ui-mtab-app', t.mtabApp);
+        setText('ui-btn-sync-holidays', isSyncingNow ? t.btnSyncing : t.btnSyncNow);
+        setText('ui-label-auto-sync', t.labelAutoSync);
+        setText('btn-jump-today', t.btnToday);
+        setText('btn-toggle-weekstart', state.weekStartsOnMonday ? t.weekStartMon : t.weekStartSun);
+        setText('calendar-swipe-hint', t.swipeHint);
+        setText('legend-holiday', t.legendHoliday);
+        setText('legend-solar', t.legendSolar);
+        setText('legend-today', t.legendToday);
+        setText('legend-memo', t.legendMemo);
+        setText('ui-label-lunar', t.labelLunar);
+        setText('ui-label-ganzhi', t.labelGanzhi);
+        setText('ui-label-solar', t.labelSolar);
+        setText('ui-label-holiday-tag', t.labelHolidayTag);
+        setText('ui-btn-read-day', t.btnReadDay);
+        setText('ui-btn-copy-day', t.btnCopyDay);
+        setText('ui-label-memo', t.labelMemo);
+        setText('btn-save-memo', t.btnSaveMemo);
+        setText('btn-delete-memo', t.btnDeleteMemo);
+        setText('ui-holidays-list-title', t.holidaysListTitle);
+        setText('ui-clock-title', t.clockTitle);
+        setText('ui-clock-desc', t.clockDesc);
+        setText('btn-toggle-24h', state.use24Hour ? t.format24h : t.format12h);
+        setText('btn-add-city', t.btnAddCity);
+        setText('ui-label-start-date', t.labelStartDate);
+        setText('ui-label-end-date', t.labelEndDate);
+        setText('btn-calc-diff', t.btnCalcDiff);
+        setText('ui-label-base-date', t.labelBaseDate);
+        setText('ui-label-offset-days', t.labelOffsetDays);
+        setText('btn-calc-offset', t.btnCalcOffset);
+        setText('ui-label-zodiac-year', t.labelZodiacYear);
+        setText('btn-lookup-zodiac', t.btnLookupZodiac);
+        setText('ui-qr-card-desc', t.qrCardDesc);
+        setText('ui-btn-open-qr-studio', t.btnOpenQrStudio);
+        setText('ui-btn-quick-share', t.btnQuickShare);
+        setText('ui-qr-mini-caption', t.qrMiniCaption);
+        setText('qr-local-warning', t.qrLocalWarning);
+        setText('ui-qr-url-label', t.qrUrlLabel);
+        setText('ui-qr-include-params', t.qrIncludeParams);
+        setText('ui-btn-qr-download', t.btnQrDownload);
+        setText('ui-btn-qr-copy', t.btnQrCopy);
+        setText('ui-btn-qr-share', t.btnQrShare);
+        setText('ui-app-guide-intro', t.appGuideIntro);
+        setText('ui-detected-os-label', t.detectedOsLabel);
+        setText('ui-a11y-guide-intro', t.a11yGuideIntro);
+        setText('ui-btn-test-voice', t.btnTestVoice);
+        setText('ui-footer-note', t.footerNote);
+        setText('btn-open-disclaimer-footer', t.btnViewDisclaimer);
+        setText('btn-accept-disclaimer', t.btnAcceptDisclaimer);
+
+        const memoInput = document.getElementById('memo-input');
+        if (memoInput) memoInput.placeholder = t.memoPlaceholder;
+
+        document.querySelector('#ui-tool-diff-title span:last-child').textContent = t.toolDiffTitle;
+        document.querySelector('#ui-tool-offset-title span:last-child').textContent = t.toolOffsetTitle;
+        document.querySelector('#ui-tool-zodiac-title span:last-child').textContent = t.toolZodiacTitle;
+        document.querySelector('#ui-qr-card-title span:last-child').textContent = t.qrCardTitle;
+        document.querySelector('#modal-qr-title span:last-child').textContent = t.qrModalTitle;
+        document.querySelector('#ui-app-guide-title span:last-child').textContent = t.appGuideTitle;
+        document.querySelector('#ui-a11y-guide-title span:last-child').textContent = t.a11yGuideTitle;
+        document.querySelector('#ui-inline-disclaimer-title span:last-child').textContent = t.inlineDisclaimerTitle;
+        document.querySelector('#modal-disclaimer-title span:last-child').textContent = t.btnDisclaimer;
+
+        populateYearMonthSelects();
+        populateAddCitySelect();
+        renderGuideAndDisclaimer();
+        refreshQrPreviews(false);
+        applyTheme();
+      }
+
+      function populateYearMonthSelects() {
+        const t = I18N[state.lang];
+        const ySel = document.getElementById('select-year');
+        const mSel = document.getElementById('select-month');
+
+        if (ySel.options.length === 0) {
+          for (let y = 1900; y <= 2100; y++) {
+            const opt = document.createElement('option');
+            opt.value = y;
+            opt.textContent = `${y}${t.yearSuffix}`;
+            ySel.appendChild(opt);
+          }
+        } else {
+          Array.from(ySel.options).forEach(opt => {
+            opt.textContent = `${opt.value}${t.yearSuffix}`;
+          });
+        }
+        ySel.value = state.viewYear;
+
+        mSel.innerHTML = '';
+        t.months.forEach((mName, idx) => {
+          const opt = document.createElement('option');
+          opt.value = idx;
+          opt.textContent = mName;
+          mSel.appendChild(opt);
+        });
+        mSel.value = state.viewMonth;
+      }
+
+      function populateAddCitySelect() {
+        const sel = document.getElementById('add-city-select');
+        if (!sel) return;
+        const prevVal = sel.value;
+        sel.innerHTML = '';
+        WORLD_CITIES.forEach(city => {
+          const opt = document.createElement('option');
+          opt.value = city.id;
+          opt.textContent = `${city.flag} ${city.names[state.lang]}`;
+          sel.appendChild(opt);
+        });
+        if (prevVal && WORLD_CITIES.some(c => c.id === prevVal)) sel.value = prevVal;
+      }
+
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        const tabs = ['calendar', 'clock', 'tools', 'app'];
+        tabs.forEach(name => {
+          const btn = document.getElementById(`tab-${name}`);
+          const mBtn = document.getElementById(`mtab-${name}`);
+          const panel = document.getElementById(`panel-${name}`);
+          const active = name === tabName;
+          panel.classList.toggle('hidden', !active);
+
+          if (btn) {
+            btn.setAttribute('aria-selected', active ? 'true' : 'false');
+            btn.className = active
+              ? 'tab-btn flex-1 min-w-[110px] min-h-[44px] px-3 py-2 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition-all bg-blue-600 text-white shadow-md focus:outline-none focus:ring-4 focus:ring-amber-400'
+              : 'tab-btn flex-1 min-w-[110px] min-h-[44px] px-3 py-2 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition-all bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 focus:outline-none focus:ring-4 focus:ring-blue-500';
+          }
+
+          if (mBtn) {
+            mBtn.setAttribute('aria-selected', active ? 'true' : 'false');
+            mBtn.className = active
+              ? 'mobile-tab-btn min-h-[54px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-extrabold transition-all bg-blue-600 text-white shadow-sm focus:outline-none focus:ring-4 focus:ring-amber-400'
+              : 'mobile-tab-btn min-h-[54px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition-all text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 focus:outline-none focus:ring-4 focus:ring-blue-500';
+          }
+        });
+        if (tabName === 'clock') renderWorldClocks();
+        if (tabName === 'app') refreshQrPreviews(false);
+      }
+
+      function renderCalendar() {
+        const t = I18N[state.lang];
+        const y = state.viewYear;
+        const m = state.viewMonth;
+
+        document.getElementById('select-year').value = y;
+        document.getElementById('select-month').value = m;
+
+        const midLunar = getLunarInfo(new Date(y, m, 15));
+        const { gz, zodiac } = formatGanzhiYear(midLunar, state.lang);
+        document.getElementById('calendar-lunar-banner').textContent =
+          state.lang === 'en'
+            ? `${t.months[m]} ${y} • ${gz} (${zodiac})`
+            : `${y}${t.yearSuffix} ${t.months[m]}・${gz}年（${zodiac}）`;
+
+        const wdContainer = document.getElementById('calendar-weekdays');
+        wdContainer.innerHTML = '';
+        const order = state.weekStartsOnMonday ? [1, 2, 3, 4, 5, 6, 0] : [0, 1, 2, 3, 4, 5, 6];
+        order.forEach(wdIdx => {
+          const cell = document.createElement('div');
+          cell.setAttribute('role', 'columnheader');
+          const isWeekend = wdIdx === 0 || wdIdx === 6;
+          cell.className = `py-2 rounded-lg ${isWeekend ? 'text-rose-600 dark:text-rose-400' : 'text-slate-600 dark:text-slate-300'}`;
+          cell.textContent = t.weekdaysSun[wdIdx];
+          wdContainer.appendChild(cell);
+        });
+
+        const firstDayOfMonth = new Date(y, m, 1);
+        const startWeekday = firstDayOfMonth.getDay();
+        const leadingDays = state.weekStartsOnMonday ? (startWeekday + 6) % 7 : startWeekday;
+        const gridStart = new Date(y, m, 1 - leadingDays);
+
+        const todayKey = formatDateKey(new Date());
+        const grid = document.getElementById('calendar-grid');
+        grid.innerHTML = '';
+
+        for (let i = 0; i < 42; i++) {
+          const cellDate = addDays(gridStart, i);
+          const cellKey = formatDateKey(cellDate);
+          const cellYear = cellDate.getFullYear();
+          const inCurrentMonth = cellDate.getMonth() === m;
+          const isToday = cellKey === todayKey;
+          const isSelected = cellKey === state.selectedDateStr;
+          const isWeekend = cellDate.getDay() === 0 || cellDate.getDay() === 6;
+
+          const lunar = getLunarInfo(cellDate);
+          const solarMap = getSolarTermsForYear(cellYear);
+          const solarIdx = solarMap[cellKey];
+          const holidays = getHolidayLabelsForDate(cellKey, state.region, state.lang);
+          const hasMemo = Boolean(state.memos[cellKey] && state.memos[cellKey].trim());
+
+          let subText = lunar.day === 1
+            ? (lunar.isLeap ? t.leapPrefix : '') + (t.lunarMonths[lunar.month - 1] || '')
+            : (t.lunarDays[lunar.day - 1] || '');
+          let subColor = 'text-slate-500 dark:text-slate-400';
+
+          if (solarIdx !== undefined) {
+            subText = t.solarTerms[solarIdx];
+            subColor = 'text-emerald-600 dark:text-emerald-400 font-bold';
+          }
+          if (holidays.length > 0) {
+            subText = holidays[0];
+            subColor = 'text-rose-600 dark:text-rose-400 font-bold';
+          }
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.date = cellKey;
+          btn.setAttribute('role', 'gridcell');
+          btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+          btn.setAttribute('aria-label', `${cellKey} ${t.weekdaysFull[cellDate.getDay()]} ${formatLunarReadable(lunar, state.lang)} ${holidays.join(' ')}`);
+
+          let baseClasses = 'relative min-h-[62px] sm:min-h-[76px] p-1 sm:p-2 rounded-2xl flex flex-col items-center justify-center transition-all border text-center focus:outline-none focus:ring-4 focus:ring-amber-400 ';
+          if (isSelected) {
+            baseClasses += 'bg-blue-600 text-white border-blue-700 shadow-md scale-[1.02] z-10';
+          } else if (isToday) {
+            baseClasses += 'bg-blue-50 dark:bg-blue-950/60 border-blue-500 border-2 text-blue-900 dark:text-blue-100';
+          } else if (!inCurrentMonth) {
+            baseClasses += 'bg-transparent border-transparent opacity-40 hover:opacity-75';
+          } else {
+            baseClasses += 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-200/70 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800';
+          }
+
+          btn.className = baseClasses;
+
+          const dotsHtml = (holidays.length > 0 || hasMemo)
+            ? `<div class="absolute top-1 right-1 flex gap-0.5">
+                ${holidays.length > 0 ? '<span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-rose-500"></span>' : ''}
+                ${hasMemo ? '<span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-amber-500"></span>' : ''}
+              </div>`
+            : '';
+
+          const numColor = isSelected
+            ? 'text-white'
+            : (holidays.length > 0 || isWeekend ? 'text-rose-600 dark:text-rose-400' : '');
+
+          btn.innerHTML = `
+            ${dotsHtml}
+            <span class="text-base sm:text-lg font-extrabold leading-none ${numColor}">${cellDate.getDate()}</span>
+            <span class="mt-1 text-[10px] sm:text-xs leading-tight truncate max-w-full px-0.5 ${isSelected ? 'text-blue-100 font-semibold' : subColor}">${subText}</span>
+          `;
+
+          btn.addEventListener('click', () => selectDate(cellKey, true));
+          grid.appendChild(btn);
+        }
+
+        renderSelectedDayDetails();
+        renderYearHolidaysList();
+      }
+
+      function selectDate(dateKey, focusGrid = false) {
+        const d = parseDateKey(dateKey);
+        state.selectedDateStr = dateKey;
+        const yearChanged = d.getFullYear() !== state.viewYear;
+        const monthChanged = yearChanged || d.getMonth() !== state.viewMonth;
+        state.viewYear = d.getFullYear();
+        state.viewMonth = d.getMonth();
+
+        renderCalendar();
+        if (yearChanged) maybeAutoSyncHolidays(state.viewYear, state.region);
+
+        const t = I18N[state.lang];
+        const lunar = getLunarInfo(d);
+        const holidays = getHolidayLabelsForDate(dateKey, state.region, state.lang);
+        announceSR(`${dateKey} ${t.weekdaysFull[d.getDay()]} ${formatLunarReadable(lunar, state.lang)} ${holidays.join(' ')}`);
+
+        if (focusGrid || monthChanged) {
+          const targetBtn = document.querySelector(`#calendar-grid button[data-date="${dateKey}"]`);
+          if (targetBtn) targetBtn.focus();
+        }
+      }
+
+      function renderSelectedDayDetails() {
+        const t = I18N[state.lang];
+        const d = parseDateKey(state.selectedDateStr);
+        const lunar = getLunarInfo(d);
+        const { gz, zodiac } = formatGanzhiYear(lunar, state.lang);
+        const solarMap = getSolarTermsForYear(d.getFullYear());
+        const solarIdx = solarMap[state.selectedDateStr];
+        const holidays = getHolidayLabelsForDate(state.selectedDateStr, state.region, state.lang);
+
+        document.getElementById('detail-weekday').textContent = t.weekdaysFull[d.getDay()];
+        document.getElementById('detail-gregorian').textContent =
+          state.lang === 'en'
+            ? `${t.months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`
+            : `${d.getFullYear()}${t.yearSuffix} ${d.getMonth() + 1}月${d.getDate()}日`;
+
+        document.getElementById('detail-zodiac-badge').textContent = `${zodiac}`;
+        document.getElementById('detail-lunar').textContent = formatLunarReadable(lunar, state.lang);
+        document.getElementById('detail-ganzhi').textContent = state.lang === 'en' ? `${gz} (${zodiac})` : `${gz}年（${zodiac}）`;
+
+        const solarRow = document.getElementById('detail-solar-row');
+        if (solarIdx !== undefined) {
+          solarRow.classList.remove('hidden');
+          document.getElementById('detail-solar').textContent = t.solarTerms[solarIdx];
+        } else {
+          solarRow.classList.add('hidden');
+        }
+
+        const holidayBox = document.getElementById('detail-holiday-box');
+        if (holidays.length > 0) {
+          holidayBox.classList.remove('hidden');
+          document.getElementById('detail-holiday-name').textContent = holidays.join(' / ');
+        } else {
+          holidayBox.classList.add('hidden');
+        }
+
+        document.getElementById('memo-input').value = state.memos[state.selectedDateStr] || '';
+      }
+
+      function renderYearHolidaysList() {
+        const t = I18N[state.lang];
+        const y = state.viewYear;
+        const { map: effectiveMap, isSynced, meta } = getEffectiveHolidaysMap(y, state.region, state.lang);
+        document.getElementById('holidays-region-pill').textContent = `${REGION_NAMES[state.region][state.lang]} ${y}`;
+
+        const statusEl = document.getElementById('holiday-sync-status');
+        const clearBtn = document.getElementById('btn-clear-sync-cache');
+        if (statusEl) {
+          if (isSynced && meta) {
+            statusEl.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block shrink-0"></span><span>${t.syncStatusOnline(meta.source, meta.updatedAt)}</span>`;
+          } else {
+            statusEl.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-slate-400 inline-block shrink-0"></span><span>${t.syncStatusOffline}</span>`;
+          }
+        }
+        if (clearBtn) clearBtn.classList.toggle('hidden', !isSynced);
+
+        const listEl = document.getElementById('year-holidays-list');
+        listEl.innerHTML = '';
+
+        const entries = Object.keys(effectiveMap).sort();
+        if (entries.length === 0) {
+          listEl.innerHTML = `<p class="text-sm text-slate-500">${t.noHolidaysYear}</p>`;
+          return;
+        }
+
+        entries.forEach(dateKey => {
+          const names = effectiveMap[dateKey].join(' / ');
+          const d = parseDateKey(dateKey);
+          const itemBtn = document.createElement('button');
+          itemBtn.type = 'button';
+          itemBtn.className = `w-full text-left px-3 py-2.5 rounded-xl border transition-colors flex items-center justify-between gap-2 focus:outline-none focus:ring-4 focus:ring-blue-500 ${
+            dateKey === state.selectedDateStr
+              ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-400'
+              : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+          }`;
+          itemBtn.innerHTML = `
+            <span class="font-bold text-sm truncate">${names}</span>
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 shrink-0 tabular-nums">${dateKey.slice(5)} (${t.weekdaysSun[d.getDay()]})</span>
+          `;
+          itemBtn.addEventListener('click', () => selectDate(dateKey, false));
+          listEl.appendChild(itemBtn);
+        });
+      }
+
+      /* =====================================================================
+         8. 世界時鐘即時渲染模組
+         ===================================================================== */
+      function renderWorldClocks() {
+        const t = I18N[state.lang];
+        const now = new Date();
+        const grid = document.getElementById('world-clock-grid');
+        if (!grid) return;
+
+        const localeCode = state.lang === 'zh-Hant' ? 'zh-HK' : (state.lang === 'zh-Hans' ? 'zh-CN' : (state.lang === 'ja' ? 'ja-JP' : 'en-US'));
+        try {
+          document.getElementById('live-banner-date').textContent = new Intl.DateTimeFormat(localeCode, {
+            year: 'numeric', month: 'long', day: 'numeric', weekday: 'long'
+          }).format(now);
+          document.getElementById('live-banner-time').textContent = new Intl.DateTimeFormat(localeCode, {
+            hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: !state.use24Hour
+          }).format(now);
+        } catch (err) {
+          document.getElementById('live-banner-time').textContent = now.toLocaleTimeString();
+        }
+
+        if (state.activeTab !== 'clock') return;
+
+        const localDayStr = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+        grid.innerHTML = '';
+
+        state.clockCities.forEach(cityId => {
+          const city = WORLD_CITIES.find(c => c.id === cityId);
+          if (!city) return;
+
+          let timeStr = '--:--:--';
+          let dateStr = '--';
+          let hour24 = 12;
+          let cityDayStr = localDayStr;
+          let tzOffsetStr = '';
+
+          try {
+            timeStr = new Intl.DateTimeFormat(localeCode, {
+              timeZone: city.tz, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: !state.use24Hour
+            }).format(now);
+
+            dateStr = new Intl.DateTimeFormat(localeCode, {
+              timeZone: city.tz, month: 'short', day: 'numeric', weekday: 'short'
+            }).format(now);
+
+            hour24 = parseInt(new Intl.DateTimeFormat('en-GB', {
+              timeZone: city.tz, hour: '2-digit', hour12: false
+            }).format(now), 10);
+
+            cityDayStr = new Intl.DateTimeFormat('en-CA', {
+              timeZone: city.tz, year: 'numeric', month: '2-digit', day: '2-digit'
+            }).format(now);
+
+            const tzParts = new Intl.DateTimeFormat('en-US', {
+              timeZone: city.tz, timeZoneName: 'shortOffset'
+            }).formatToParts(now);
+            const tzPart = tzParts.find(p => p.type === 'timeZoneName');
+            tzOffsetStr = tzPart ? tzPart.value : '';
+          } catch (err) {
+            console.warn('時區解析錯誤:', err);
+          }
+
+          const isDaytime = hour24 >= 6 && hour24 < 18;
+          let relLabel = t.dayToday;
+          if (cityDayStr > localDayStr) relLabel = t.dayTomorrow;
+          else if (cityDayStr < localDayStr) relLabel = t.dayYesterday;
+
+          const card = document.createElement('div');
+          card.className = 'card-surface rounded-3xl p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-4';
+          if (state.theme === 'contrast') {
+            card.classList.add('bg-black', 'border-yellow-400', 'border-2', 'text-yellow-200');
+          }
+
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="text-2xl" aria-hidden="true">${city.flag}</span>
+                <div>
+                  <h3 class="font-extrabold text-base leading-tight">${city.names[state.lang]}</h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${tzOffsetStr}・${relLabel}</p>
+                </div>
+              </div>
+              <span class="text-xl" title="${isDaytime ? 'Day' : 'Night'}" aria-hidden="true">${isDaytime ? '☀️' : '🌙'}</span>
+            </div>
+
+            <div>
+              <div class="text-3xl font-extrabold tracking-tight tabular-nums">${timeStr}</div>
+              <div class="text-sm font-medium text-slate-600 dark:text-slate-400 mt-1">${dateStr}</div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <button type="button" data-speak-city="${city.id}" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1 focus:outline-none focus:ring-4 focus:ring-amber-400">
+                <span aria-hidden="true">🔊</span><span>${t.btnSpeakTime}</span>
+              </button>
+              <button type="button" data-remove-city="${city.id}" class="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-rose-600 focus:outline-none focus:ring-4 focus:ring-rose-400">
+                ${t.btnRemove}
+              </button>
+            </div>
+          `;
+
+          card.querySelector(`[data-speak-city="${city.id}"]`).addEventListener('click', () => {
+            speakText(`${city.names[state.lang]}，${dateStr}，${timeStr}`);
+          });
+
+          card.querySelector(`[data-remove-city="${city.id}"]`).addEventListener('click', () => {
+            if (state.clockCities.length <= 1) return;
+            state.clockCities = state.clockCities.filter(id => id !== city.id);
+            saveState();
+            renderWorldClocks();
+          });
+
+          grid.appendChild(card);
+        });
+      }
+
+      /* =====================================================================
+         9. 多用途工具邏輯 (日期計算與生肖查詢)
+         ===================================================================== */
+      function initToolDefaults() {
+        const todayStr = formatDateKey(new Date());
+        const nextMonthStr = formatDateKey(addDays(new Date(), 30));
+        document.getElementById('calc-start-date').value = todayStr;
+        document.getElementById('calc-end-date').value = nextMonthStr;
+        document.getElementById('calc-base-date').value = todayStr;
+        document.getElementById('zodiac-year-input').value = new Date().getFullYear();
+        runDiffCalculation();
+        runOffsetCalculation();
+        runZodiacLookup();
+      }
+
+      function runDiffCalculation() {
+        const sVal = document.getElementById('calc-start-date').value;
+        const eVal = document.getElementById('calc-end-date').value;
+        if (!sVal || !eVal) return;
+        const d1 = parseDateKey(sVal);
+        const d2 = parseDateKey(eVal);
+        const diffDays = Math.round(Math.abs(d2 - d1) / (1000 * 60 * 60 * 24));
+        const weeks = Math.floor(diffDays / 7);
+        const rem = diffDays % 7;
+        document.getElementById('calc-diff-result').textContent = I18N[state.lang].diffResultFmt(diffDays, weeks, rem);
+      }
+
+      function runOffsetCalculation() {
+        const baseVal = document.getElementById('calc-base-date').value;
+        const offset = parseInt(document.getElementById('calc-offset-days').value, 10);
+        if (!baseVal || isNaN(offset)) return;
+        const target = addDays(parseDateKey(baseVal), offset);
+        const t = I18N[state.lang];
+        const lunar = getLunarInfo(target);
+        document.getElementById('calc-offset-result').textContent = t.offsetResultFmt(
+          formatDateKey(target),
+          t.weekdaysFull[target.getDay()],
+          formatLunarReadable(lunar, state.lang)
+        );
+      }
+
+      function runZodiacLookup() {
+        const y = parseInt(document.getElementById('zodiac-year-input').value, 10);
+        if (isNaN(y) || y < 1900 || y > 2100) return;
+        const stemIdx = ((y - 4) % 10 + 10) % 10;
+        const branchIdx = ((y - 4) % 12 + 12) % 12;
+        const t = I18N[state.lang];
+        const gz = `${t.stems[stemIdx]}${t.branches[branchIdx]}`;
+        const zodiac = t.zodiacs[branchIdx];
+        document.getElementById('zodiac-lookup-result').textContent = t.zodiacResultFmt(y, gz, zodiac);
+      }
+
+      /* =====================================================================
+         10. 系統偵測、指南、免責聲明與快捷朗讀/複製
+         ===================================================================== */
+      function detectOS() {
+        const ua = navigator.userAgent || '';
+        if (/android/i.test(ua)) return 'Android (支援 PWA 加入主畫面 / WebView APK 封裝)';
+        if (/iPad|iPhone|iPod/.test(ua)) return 'iOS / iPadOS (Safari 支援加入主畫面)';
+        if (/Win/i.test(ua)) return 'Windows Desktop';
+        if (/Mac/i.test(ua)) return 'macOS';
+        if (/Linux/i.test(ua)) return 'Linux';
+        return 'Standard Web Browser (Cross-OS)';
+      }
+
+      function renderGuideAndDisclaimer() {
+        const t = I18N[state.lang];
+        document.getElementById('detected-os-value').textContent = detectOS();
+
+        document.getElementById('app-os-steps').innerHTML = t.osSteps.map(step => `
+          <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800/70 space-y-1">
+            <h3 class="font-bold text-sm">${step.title}</h3>
+            <p class="text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-300">${step.body}</p>
+          </div>
+        `).join('');
+
+        document.getElementById('a11y-features-list').innerHTML = t.a11yList.map(item => `
+          <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800/70 space-y-1">
+            <h3 class="font-bold text-sm">${item.title}</h3>
+            <p class="text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-300">${item.body}</p>
+          </div>
+        `).join('');
+
+        const disclaimerHtml = t.disclaimerParagraphs.map(p => `<p>${p}</p>`).join('');
+        document.getElementById('inline-disclaimer-body').innerHTML = disclaimerHtml;
+        document.getElementById('modal-disclaimer-content').innerHTML = disclaimerHtml;
+      }
+
+      function openDisclaimerModal() {
+        const modal = document.getElementById('disclaimer-modal');
+        modal.classList.remove('hidden');
+        document.getElementById('btn-accept-disclaimer').focus();
+      }
+
+      function closeDisclaimerModal() {
+        document.getElementById('disclaimer-modal').classList.add('hidden');
+      }
+
+      function copySelectedDayInfo() {
+        const t = I18N[state.lang];
+        const d = parseDateKey(state.selectedDateStr);
+        const lunar = getLunarInfo(d);
+        const { gz, zodiac } = formatGanzhiYear(lunar, state.lang);
+        const holidays = getHolidayLabelsForDate(state.selectedDateStr, state.region, state.lang);
+        const summary = `${state.selectedDateStr} (${t.weekdaysFull[d.getDay()]}) | ${t.labelLunar}: ${gz} (${zodiac}) ${formatLunarReadable(lunar, state.lang)}${holidays.length ? ' | ' + holidays.join(', ') : ''}`;
+        copyTextSafe(summary);
+      }
+
+      function speakSelectedDay() {
+        const t = I18N[state.lang];
+        const d = parseDateKey(state.selectedDateStr);
+        const lunar = getLunarInfo(d);
+        const { gz, zodiac } = formatGanzhiYear(lunar, state.lang);
+        const solarMap = getSolarTermsForYear(d.getFullYear());
+        const solarIdx = solarMap[state.selectedDateStr];
+        const holidays = getHolidayLabelsForDate(state.selectedDateStr, state.region, state.lang);
+
+        let text = `${d.getFullYear()}${t.yearSuffix} ${d.getMonth() + 1}月${d.getDate()}日，${t.weekdaysFull[d.getDay()]}。${t.labelLunar}：${gz}年，${zodiac}，${formatLunarReadable(lunar, state.lang)}。`;
+        if (state.lang === 'en') {
+          text = `${t.months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}, ${t.weekdaysFull[d.getDay()]}. Lunar date: ${formatLunarReadable(lunar, state.lang)}, Year of the ${zodiac}.`;
+        }
+        if (solarIdx !== undefined) text += ` ${t.labelSolar}：${t.solarTerms[solarIdx]}。`;
+        if (holidays.length > 0) text += ` ${t.labelHolidayTag}：${holidays.join('、')}。`;
+        speakText(text);
+      }
+
+      /* =====================================================================
+         11. 事件監聽綁定（單一潔淨註冊，支援鍵盤、觸控與 QR 即時互動）
+         ===================================================================== */
+      function bindEvents() {
+        // 語言切換
+        const langSel = document.getElementById('lang-select');
+        langSel.value = state.lang;
+        langSel.addEventListener('change', (e) => {
+          state.lang = e.target.value;
+          saveState();
+          renderTranslations();
+          renderCalendar();
+          renderWorldClocks();
+          runDiffCalculation();
+          runOffsetCalculation();
+          runZodiacLookup();
+        });
+
+        // 假期地區切換
+        const regSel = document.getElementById('region-select');
+        regSel.value = state.region;
+        regSel.addEventListener('change', (e) => {
+          state.region = e.target.value;
+          saveState();
+          renderCalendar();
+          refreshQrPreviews(false);
+          maybeAutoSyncHolidays(state.viewYear, state.region);
+        });
+
+        // 手機版頂部無障礙工具列收合/展開控制
+        const a11yToggleBtn = document.getElementById('btn-toggle-a11y-bar');
+        const a11yToolbar = document.getElementById('a11y-toolbar');
+        const a11yChevron = document.getElementById('a11y-chevron');
+        if (a11yToggleBtn && a11yToolbar) {
+          a11yToggleBtn.addEventListener('click', () => {
+            const isHidden = a11yToolbar.classList.contains('hidden');
+            a11yToolbar.classList.toggle('hidden', !isHidden);
+            a11yToolbar.classList.toggle('flex', isHidden);
+            a11yToggleBtn.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
+            if (a11yChevron) a11yChevron.textContent = isHidden ? '▲' : '▼';
+          });
+        }
+
+        // 字體大小三級切換 (A / A+ / A++)
+        ['sm', 'md', 'lg'].forEach(sz => {
+          const btn = document.getElementById(`btn-font-${sz}`);
+          if (btn) {
+            btn.addEventListener('click', () => {
+              state.fontScale = sz;
+              saveState();
+              applyFontScale();
+            });
+          }
+        });
+
+        // 視覺模式輪換 (淺色 -> 深色 -> 高對比)
+        document.getElementById('btn-theme-cycle').addEventListener('click', () => {
+          const order = ['light', 'dark', 'contrast'];
+          state.theme = order[(order.indexOf(state.theme) + 1) % order.length];
+          saveState();
+          applyTheme();
+          if (state.activeTab === 'clock') renderWorldClocks();
+        });
+
+        // 語音朗讀與複製
+        document.getElementById('btn-speak-summary').addEventListener('click', speakSelectedDay);
+        document.getElementById('btn-speak-selected').addEventListener('click', speakSelectedDay);
+        document.getElementById('btn-test-voice').addEventListener('click', () => speakText(I18N[state.lang].voiceTestText));
+        document.getElementById('btn-copy-day').addEventListener('click', copySelectedDayInfo);
+
+        // 連線同步官方假期控制
+        document.getElementById('btn-sync-holidays').addEventListener('click', () => {
+          syncHolidaysOnline(state.viewYear, state.region, false);
+        });
+
+        const autoSyncCheckbox = document.getElementById('toggle-auto-sync');
+        autoSyncCheckbox.checked = state.autoSyncHolidays;
+        autoSyncCheckbox.addEventListener('change', (e) => {
+          state.autoSyncHolidays = e.target.checked;
+          saveState();
+          if (state.autoSyncHolidays) maybeAutoSyncHolidays(state.viewYear, state.region);
+        });
+
+        document.getElementById('btn-clear-sync-cache').addEventListener('click', () => {
+          delete syncedHolidayStore[`${state.viewYear}_${state.region}`];
+          saveSyncedHolidayStore();
+          renderCalendar();
+          showToast(I18N[state.lang].toastSyncCleared);
+        });
+
+        // 主分頁切換（同步支援桌面頂部與手機底部導覽列）
+        ['calendar', 'clock', 'tools', 'app'].forEach(tab => {
+          const topBtn = document.getElementById(`tab-${tab}`);
+          const mobileBtn = document.getElementById(`mtab-${tab}`);
+          if (topBtn) topBtn.addEventListener('click', () => switchTab(tab));
+          if (mobileBtn) mobileBtn.addEventListener('click', () => {
+            switchTab(tab);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        });
+
+        // 年月導覽控制
+        document.getElementById('btn-prev-year').addEventListener('click', () => {
+          if (state.viewYear > 1900) {
+            state.viewYear--;
+            renderCalendar();
+            maybeAutoSyncHolidays(state.viewYear, state.region);
+          }
+        });
+        document.getElementById('btn-next-year').addEventListener('click', () => {
+          if (state.viewYear < 2100) {
+            state.viewYear++;
+            renderCalendar();
+            maybeAutoSyncHolidays(state.viewYear, state.region);
+          }
+        });
+        document.getElementById('btn-prev-month').addEventListener('click', () => {
+          const prevY = state.viewYear;
+          if (state.viewMonth === 0) {
+            if (state.viewYear > 1900) { state.viewYear--; state.viewMonth = 11; }
+          } else {
+            state.viewMonth--;
+          }
+          renderCalendar();
+          if (state.viewYear !== prevY) maybeAutoSyncHolidays(state.viewYear, state.region);
+        });
+        document.getElementById('btn-next-month').addEventListener('click', () => {
+          const prevY = state.viewYear;
+          if (state.viewMonth === 11) {
+            if (state.viewYear < 2100) { state.viewYear++; state.viewMonth = 0; }
+          } else {
+            state.viewMonth++;
+          }
+          renderCalendar();
+          if (state.viewYear !== prevY) maybeAutoSyncHolidays(state.viewYear, state.region);
+        });
+
+        document.getElementById('select-year').addEventListener('change', (e) => {
+          state.viewYear = parseInt(e.target.value, 10);
+          renderCalendar();
+          maybeAutoSyncHolidays(state.viewYear, state.region);
+        });
+        document.getElementById('select-month').addEventListener('change', (e) => {
+          state.viewMonth = parseInt(e.target.value, 10);
+          renderCalendar();
+        });
+
+        document.getElementById('btn-jump-today').addEventListener('click', () => {
+          selectDate(formatDateKey(new Date()), false);
+        });
+
+        document.getElementById('btn-toggle-weekstart').addEventListener('click', () => {
+          state.weekStartsOnMonday = !state.weekStartsOnMonday;
+          saveState();
+          renderTranslations();
+          renderCalendar();
+        });
+
+        // 個人備忘錄儲存與清除
+        document.getElementById('btn-save-memo').addEventListener('click', () => {
+          const val = document.getElementById('memo-input').value.trim();
+          if (val) state.memos[state.selectedDateStr] = val;
+          else delete state.memos[state.selectedDateStr];
+          saveState();
+          renderCalendar();
+          showToast(I18N[state.lang].toastMemoSaved);
+        });
+
+        document.getElementById('btn-delete-memo').addEventListener('click', () => {
+          delete state.memos[state.selectedDateStr];
+          document.getElementById('memo-input').value = '';
+          saveState();
+          renderCalendar();
+          showToast(I18N[state.lang].toastMemoDeleted);
+        });
+
+        // 世界時鐘控制
+        document.getElementById('btn-toggle-24h').addEventListener('click', () => {
+          state.use24Hour = !state.use24Hour;
+          saveState();
+          renderTranslations();
+          renderWorldClocks();
+        });
+
+        document.getElementById('btn-add-city').addEventListener('click', () => {
+          const cityId = document.getElementById('add-city-select').value;
+          if (!cityId) return;
+          if (state.clockCities.includes(cityId)) {
+            showToast(I18N[state.lang].toastCityExists, 'error');
+            return;
+          }
+          state.clockCities.push(cityId);
+          saveState();
+          renderWorldClocks();
+          showToast(I18N[state.lang].toastCityAdded);
+        });
+
+        // 工具計算按鈕
+        document.getElementById('btn-calc-diff').addEventListener('click', runDiffCalculation);
+        document.getElementById('btn-calc-offset').addEventListener('click', runOffsetCalculation);
+        document.getElementById('btn-lookup-zodiac').addEventListener('click', runZodiacLookup);
+
+        // QR Code 分享控制
+        document.getElementById('btn-open-qr-top').addEventListener('click', openQrModal);
+        document.getElementById('btn-open-qr-footer').addEventListener('click', openQrModal);
+        document.getElementById('btn-open-qr-card').addEventListener('click', openQrModal);
+        document.getElementById('btn-qr-preview-click').addEventListener('click', openQrModal);
+        document.getElementById('btn-quick-native-share').addEventListener('click', triggerNativeShare);
+        document.getElementById('btn-close-qr-x').addEventListener('click', closeQrModal);
+        document.getElementById('qr-modal').addEventListener('click', (e) => {
+          if (e.target.id === 'qr-modal') closeQrModal();
+        });
+
+        document.getElementById('qr-url-input').addEventListener('input', (e) => {
+          state.customShareUrl = e.target.value.trim();
+          saveState();
+          refreshQrPreviews(true);
+        });
+        document.getElementById('qr-include-params').addEventListener('change', () => {
+          refreshQrPreviews(false);
+        });
+        document.getElementById('btn-qr-download').addEventListener('click', downloadQrPosterPng);
+        document.getElementById('btn-qr-copy').addEventListener('click', () => {
+          const url = document.getElementById('qr-url-input').value.trim() || computeShareUrl(true);
+          copyTextSafe(url);
+        });
+        document.getElementById('btn-qr-native-share').addEventListener('click', triggerNativeShare);
+
+        // 免責聲明 Modal 控制
+        document.getElementById('btn-open-disclaimer-top').addEventListener('click', openDisclaimerModal);
+        document.getElementById('btn-open-disclaimer-footer').addEventListener('click', openDisclaimerModal);
+        document.getElementById('btn-close-disclaimer-x').addEventListener('click', closeDisclaimerModal);
+        document.getElementById('btn-accept-disclaimer').addEventListener('click', closeDisclaimerModal);
+        document.getElementById('disclaimer-modal').addEventListener('click', (e) => {
+          if (e.target.id === 'disclaimer-modal') closeDisclaimerModal();
+        });
+
+        // 鍵盤操作支援 (日曆網格方向鍵移動 + Esc 關閉彈窗)
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            closeDisclaimerModal();
+            closeQrModal();
+            return;
+          }
+          const grid = document.getElementById('calendar-grid');
+          if (!grid.contains(document.activeElement)) return;
+
+          let delta = 0;
+          if (e.key === 'ArrowLeft') delta = -1;
+          else if (e.key === 'ArrowRight') delta = 1;
+          else if (e.key === 'ArrowUp') delta = -7;
+          else if (e.key === 'ArrowDown') delta = 7;
+
+          if (delta !== 0) {
+            e.preventDefault();
+            const nextDate = addDays(parseDateKey(state.selectedDateStr), delta);
+            if (nextDate.getFullYear() >= 1900 && nextDate.getFullYear() <= 2100) {
+              selectDate(formatDateKey(nextDate), true);
+            }
+          }
+        });
+
+        // 觸控螢幕左右滑動切換月份
+        let touchStartX = 0;
+        let touchStartY = 0;
+        const touchArea = document.getElementById('calendar-touch-area');
+        touchArea.addEventListener('touchstart', (e) => {
+          if (e.changedTouches && e.changedTouches.length > 0) {
+            touchStartX = e.changedTouches[0].clientX;
+            touchStartY = e.changedTouches[0].clientY;
+          }
+        }, { passive: true });
+
+        touchArea.addEventListener('touchend', (e) => {
+          if (!e.changedTouches || e.changedTouches.length === 0) return;
+          const dx = e.changedTouches[0].clientX - touchStartX;
+          const dy = e.changedTouches[0].clientY - touchStartY;
+          if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+            if (dx > 0) document.getElementById('btn-prev-month').click();
+            else document.getElementById('btn-next-month').click();
+          }
+        }, { passive: true });
+      }
+
+      /* =====================================================================
+         12. 初始化應用程式
+         ===================================================================== */
+      window.addEventListener('DOMContentLoaded', () => {
+        loadState();
+        applyFontScale();
+        renderTranslations();
+        bindEvents();
+        switchTab('calendar');
+        renderCalendar();
+        initToolDefaults();
+        renderWorldClocks();
+
+        // 若使用者啟用自動連線更新，初始化時於背景同步當前地區與年份之官方假期
+        maybeAutoSyncHolidays(state.viewYear, state.region);
+
+        // 每秒更新本地時間與世界時鐘
+        setInterval(renderWorldClocks, 1000);
+      });
+    })();
+  </script>
+</body>
+</html>
