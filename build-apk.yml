@@ -1,0 +1,137 @@
+name: Build Android APK
+​on:
+workflow_dispatch:
+push:
+branches:
+- main
+​jobs:
+build:
+runs-on: ubuntu-latest
+steps:
+- name: Checkout repository
+uses: actions/checkout@v4
+​- name: Set up JDK 17
+uses: actions/setup-java@v5
+with:
+java-version: '17'
+distribution: 'temurin'
+​- name: Set up Android SDK and accept licenses
+uses: android-actions/setup-android@v3
+with:
+accept-android-sdk-licenses: true
+​- name: Create Android WebView APK project
+run: |
+mkdir -p android-apk/app/src/main/java/com/example/perpetualcalendar
+mkdir -p android-apk/app/src/main/res/layout
+mkdir -p android-apk/app/src/main/res/values
+mkdir -p android-apk/app/src/main/assets
+cp index.html android-apk/app/src/main/assets/index.html
+​cat <<'EOF' > android-apk/settings.gradle
+rootProject.name = "PerpetualCalendar"
+include ':app'
+EOF
+​cat <<'EOF' > android-apk/build.gradle
+buildscript {
+repositories {
+google()
+mavenCentral()
+}
+dependencies {
+classpath 'com.android.tools.build:gradle:8.2.2'
+}
+}
+allprojects {
+repositories {
+google()
+mavenCentral()
+}
+}
+EOF
+​cat <<'EOF' > android-apk/app/build.gradle
+plugins {
+id 'com.android.application'
+}
+android {
+namespace 'com.example.perpetualcalendar'
+compileSdk 34
+defaultConfig {
+applicationId 'com.example.perpetualcalendar'
+minSdk 24
+targetSdk 34
+versionCode 1
+versionName '1.0.0'
+}
+buildTypes {
+release {
+minifyEnabled false
+}
+}
+}
+dependencies {
+implementation 'androidx.appcompat:appcompat:1.6.1'
+implementation 'androidx.webkit:webkit:1.10.0'
+}
+EOF
+​cat <<'EOF' > android-apk/app/src/main/res/values/strings.xml
+<resources>
+<string name="app_name">Perpetual Calendar</string>
+</resources>
+EOF
+​cat <<'EOF' > android-apk/app/src/main/res/layout/activity_main.xml
+<?xml version="1.0" encoding="utf-8"?>
+<WebView xmlns:android="http://schemas.android.com/apk/res/android"
+android:id="@+id/webview"
+android:layout_width="match_parent"
+android:layout_height="match_parent" />
+EOF
+​cat <<'EOF' > android-apk/app/src/main/AndroidManifest.xml
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<uses-permission android:name="android.permission.INTERNET" />
+<application
+android:allowBackup="true"
+android:label="@string/app_name"
+android:usesCleartextTraffic="true"
+android:theme="@style/Theme.AppCompat.Light.NoActionBar">
+<activity
+android:name=".MainActivity"
+android:exported="true">
+<intent-filter>
+<action android:name="android.intent.action.MAIN" />
+<category android:name="android.intent.category.LAUNCHER" />
+</intent-filter>
+</activity>
+</application>
+</manifest>
+EOF
+​cat <<'EOF' > android-apk/app/src/main/java/com/example/perpetualcalendar/MainActivity.java
+package com.example.perpetualcalendar;
+​import android.os.Bundle;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import androidx.appcompat.app.AppCompatActivity;
+​public class MainActivity extends AppCompatActivity {
+@Override
+protected void onCreate(Bundle savedInstanceState) {
+super.onCreate(savedInstanceState);
+setContentView(R.layout.activity_main);
+WebView webView = findViewById(R.id.webview);
+WebSettings settings = webView.getSettings();
+settings.setJavaScriptEnabled(true);
+settings.setDomStorageEnabled(true);
+webView.setWebViewClient(new WebViewClient());
+webView.loadUrl("file:///android_asset/index.html");
+}
+}
+EOF
+​- name: Accept SDK licenses and build Debug APK
+run: |
+yes | sdkmanager --licenses >/dev/null 2>&1 || true
+cd android-apk
+gradle assembleDebug --no-daemon
+​- name: Upload APK Artifact
+uses: actions/upload-artifact@v4
+with:
+name: perpetual-calendar-debug-apk
+path: android-apk/app/build/outputs/apk/debug/*.apk
